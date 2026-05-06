@@ -70,6 +70,10 @@ class SemanticScholarSettings(BaseConfigSettings):
     rate_limit_delay: float = 1.0  # Delay in seconds between API calls
     pdf_cache_dir: str = str(PROJECT_ROOT / "data/scholar_pdfs")
     fields_of_study: list[str] = Field(default_factory=lambda: ["Computer Science", "Engineering", "Mathematics", "Physics"])
+    queries: list[str] = Field(
+        default=["RAG systems", "LLM agents", "vector search", "machine learning"],
+        description="List of search queries to fetch papers from Semantic Scholar.",
+    )
     paper_fields: list[str] = Field(
         default_factory=lambda: [
             "title",
