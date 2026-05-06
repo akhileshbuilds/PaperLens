@@ -36,7 +36,7 @@ class MetadataFetcherService:
     def __init__(
         self,
         semantic_scholar_client: SemanticScholarClient,
-        pdf_parser: PDFParserService,
+        pdf_parser_service: PDFParserService,
         settings: Settings,
     ) -> None:
         """
@@ -50,7 +50,7 @@ class MetadataFetcherService:
         self.semantic_scholar_client = semantic_scholar_client
 
         # Get PDF parser service
-        self.pdf_parser = pdf_parser
+        self.pdf_parser_service = pdf_parser_service
 
         # Semaphore to limit concurrent PDF downloads and processing
         self._download_semaphore = asyncio.Semaphore(self.s2_settings.max_concurrent_downloads)
@@ -251,7 +251,7 @@ class MetadataFetcherService:
             # Parse PDF with parse semaphore to limit concurrent parsing
             async with self._parse_semaphore:
                 logger.debug(f"Parsing PDF for paper - {paper.title} ({paper.semantic_scholar_id})")
-                pdf_content = await self.pdf_parser.parse_pdf(pdf_path=Path(pdf_path))
+                pdf_content = await self.pdf_parser_service.parse_pdf(pdf_path=Path(pdf_path))
 
             return (paper, True, pdf_content)
 
@@ -306,19 +306,19 @@ class MetadataFetcherService:
 
 def make_metadata_fetcher_service(
     semantic_scholar_client: SemanticScholarClient,
-    pdf_parser: PDFParserService,
+    pdf_parser_service: PDFParserService,
     settings: Settings,
 ) -> MetadataFetcherService:
     """
     Factory function to create an instance of MetadataFetcherService with all dependencies injected.
 
     :param semantic_scholar_client: SemanticScholarClient instance to fetch paper metadata and download PDFs.
-    :param pdf_parser: PDFParserService instance to parse downloaded PDFs.
+    :param pdf_parser_service: PDFParserService instance to parse downloaded PDFs.
     :param settings: Settings instance containing configuration for the service.
     :return: An initialized MetadataFetcherService instance ready for use.
     """
     return MetadataFetcherService(
         semantic_scholar_client=semantic_scholar_client,
-        pdf_parser=pdf_parser,
+        pdf_parser_service=pdf_parser_service,
         settings=settings,
     )
