@@ -548,6 +548,97 @@
             </ul>`
         },
 
+        // ── Week 2: MetadataFetcher (Pipeline Orchestrator) ────
+        {
+            zone: "zone1",
+            domain: "Pipeline Orchestration",
+            week: 2,
+            difficulty: "Foundational",
+            question: "Why does PaperLens need a MetadataFetcherService when the S2 client and PDF parser already exist?",
+            answer: `<strong>Orchestration is a separate concern from execution.</strong>
+            <ul>
+                <li>The S2 client knows how to call the API. The PDF parser knows how to parse PDFs. Neither knows the <strong>pipeline</strong>: search → download → parse → build schema → store.</li>
+                <li>Without an orchestrator, this logic lands in a route handler or Airflow task — mixing business workflow with framework-specific code. Untestable, unreusable.</li>
+                <li>The MetadataFetcher <strong>coordinates</strong> the services without containing any API or parsing logic itself. It controls concurrency (semaphores), error handling (per-paper try/except), and stats tracking.</li>
+                <li><strong>Single Responsibility</strong>: S2 client owns HTTP concerns, PDF parser owns extraction, MetadataFetcher owns the pipeline flow. Change one without touching the others.</li>
+                <li>Both the FastAPI API and Airflow DAGs can call <code>fetch_and_process_papers()</code> — same pipeline, different triggers.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "Pipeline Orchestration",
+            week: 2,
+            difficulty: "Intermediate",
+            question: "The MetadataFetcher uses asyncio.Semaphore for downloads and parsing. Why not just limit concurrency with a simple counter or a queue?",
+            answer: `<strong>Semaphores are the async-native primitive for bounded concurrency.</strong>
+            <ul>
+                <li>A <code>Semaphore(5)</code> allows up to 5 coroutines to hold it simultaneously. The 6th caller <code>await</code>s until one releases. This is exactly "limit N concurrent downloads."</li>
+                <li><strong>Counter approach</strong>: you'd need a counter + a condition variable + manual increment/decrement with try/finally. A semaphore wraps all of that in two lines: <code>async with semaphore: do_work()</code>.</li>
+                <li><strong>Queue approach</strong>: an <code>asyncio.Queue(maxsize=N)</code> works for producer/consumer patterns but adds complexity — you need worker coroutines consuming from the queue. Semaphores are simpler when you already have the tasks.</li>
+                <li>Two separate semaphores (download vs parse) because the bottlenecks are different: downloads are I/O-bound (network), parsing is CPU-bound (Docling ML models). Limiting downloads to 5 but parsing to 1 reflects their resource profiles.</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "Pipeline Orchestration",
+            week: 2,
+            difficulty: "Intermediate",
+            question: "_download_and_parse_pdf returns a 3-tuple (paper, is_downloaded, pdf_content) instead of just (paper, pdf_content). Why is the boolean necessary?",
+            answer: `<strong>Without the flag, you can't distinguish download failure from parse failure.</strong>
+            <ul>
+                <li>With a 2-tuple <code>(paper, None)</code>, the caller sees "no PDF content" — but was it because the download failed (network error, 404) or because parsing returned None (file too big, graceful skip)?</li>
+                <li>These are <strong>different operational signals</strong>: download failures suggest network/API issues (worth alerting on), while parse skips are expected behavior (large PDFs are common).</li>
+                <li>The 3-tuple enables precise stats: <code>pdfs_downloaded</code> counts only actual downloads, <code>pdfs_failed</code> correctly splits into "download failed" vs "parse failed."</li>
+                <li><strong>Alternative</strong>: return a dataclass/NamedTuple with named fields instead of a positional tuple. More readable at the cost of a new type. For 3 fields, a tuple is acceptable; beyond 3, switch to a named type.</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "Pipeline Orchestration",
+            week: 2,
+            difficulty: "Intermediate",
+            question: "_store_paper_to_db uses session.begin_nested() (savepoints) inside the loop. Why not just commit the whole batch at the end with a single try/except?",
+            answer: `<strong>Savepoints enable partial success — one bad paper doesn't kill the batch.</strong>
+            <ul>
+                <li>Without <code>begin_nested()</code>: if paper 15 of 50 raises a constraint violation, SQLAlchemy puts the session into an <strong>error state</strong>. Every subsequent operation (including papers 16-50 and the final commit) raises <code>PendingRollbackError</code>. You lose the entire batch.</li>
+                <li>With <code>begin_nested()</code>: the failed upsert rolls back only its <strong>savepoint</strong>, not the entire transaction. The session stays healthy, papers 16-50 can still be upserted.</li>
+                <li>The outer <code>session.commit()</code> at the end commits all successful savepoints in one atomic operation.</li>
+                <li><strong>Trade-off</strong>: savepoints add overhead (extra SQL commands to the DB). For 50 papers, negligible. For 10,000 rows, you'd batch into chunks of 100-500 and use one savepoint per chunk.</li>
+                <li><strong>When to NOT use savepoints</strong>: if the batch must be all-or-nothing (e.g., transferring money between accounts). For paper ingestion, partial success is strictly better than total failure.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "Pipeline Orchestration",
+            week: 2,
+            difficulty: "Foundational",
+            question: "Why should per-paper log messages be at DEBUG level instead of INFO?",
+            answer: `<strong>INFO is for summaries, DEBUG is for per-item details. Wrong levels drown signal in noise.</strong>
+            <ul>
+                <li>With 100 papers per query, INFO-level per-paper logging produces 300+ lines per pipeline run. In production with multiple queries/hour, logs become unusable — you can't find the one error in thousands of "Successfully stored paper X" messages.</li>
+                <li><strong>DEBUG</strong>: "Downloading PDF for paper X", "Stored paper Y" — useful when investigating a specific paper's failure, but not needed during normal operation.</li>
+                <li><strong>INFO</strong>: "Found 47 papers for query 'transformers'", "Finished processing with stats: {downloaded: 30, parsed: 25, failed: 5}" — one-line summaries that tell you the pipeline ran and how it went.</li>
+                <li><strong>WARNING</strong>: "Failed to download PDF for paper X" — something went wrong but the pipeline continued. Worth reviewing.</li>
+                <li><strong>ERROR</strong>: "Error storing paper X to database" — something broke. Investigate.</li>
+                <li>In production, you set <code>LOG_LEVEL=INFO</code>. To debug a specific issue, temporarily set <code>LOG_LEVEL=DEBUG</code> for the <code>src.services.metadata_fetcher</code> logger only.</li>
+            </ul>`
+        },
+        {
+            zone: "interview",
+            domain: "Pipeline Orchestration",
+            week: 2,
+            difficulty: "Advanced",
+            question: "\"Walk me through how you orchestrate your data ingestion pipeline. How do you handle partial failures?\"",
+            answer: `"Our MetadataFetcherService is the pipeline orchestrator. It coordinates three independent services — Semantic Scholar client, PDF parser, and paper repository — without coupling them.
+            <ul>
+                <li><strong>Pipeline flow</strong>: search S2 API → concurrently download PDFs (semaphore-limited to 5) → parse each with Docling (semaphore-limited to 1, CPU-bound) → build PaperCreate schemas → batch upsert to PostgreSQL.</li>
+                <li><strong>Concurrency model</strong>: <code>asyncio.gather()</code> runs download+parse tasks in parallel. Two separate semaphores match the resource profiles — network I/O (5 concurrent) vs CPU (1 concurrent).</li>
+                <li><strong>Partial failure handling</strong>: each task returns a 3-tuple <code>(paper, is_downloaded, pdf_content)</code>. If download or parse fails, we still store the paper metadata without PDF content. Database inserts use <strong>savepoints</strong> (<code>begin_nested()</code>) so one constraint violation doesn't kill the batch.</li>
+                <li><strong>Stats tracking</strong>: the orchestrator returns a detailed summary dict — papers fetched, PDFs downloaded, parsed, failed, skipped, errors with stage attribution. This feeds monitoring dashboards.</li>
+                <li><strong>Logging discipline</strong>: per-paper events at DEBUG, pipeline summaries at INFO, failures at WARNING/ERROR. Production runs at INFO level to keep logs manageable."</li>
+            </ul>`
+        },
+
         // ── Week 1: Docker / Containerization ──────────────────
         {
             zone: "zone1",
