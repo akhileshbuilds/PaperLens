@@ -4,7 +4,7 @@ Sets up async HTTP client with mocked database session so tests don't need real 
 """
 
 # Import external libraries
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -12,15 +12,16 @@ from httpx import ASGITransport, AsyncClient
 # Import internal modules
 from src.dependencies import get_db_session
 from src.main import app
+from src.settings.config import SemanticScholarSettings, Settings
 
 
 @pytest.fixture
 async def mock_db_session():
     """
     Creates a mock database session.
-    mock_session.execute() is an AsyncMock, so awaiting it returns without error —
-    this makes the health endpoint's `await db_session.execute(text("SELECT 1"))` succeed.
+    mock_session.execute() is an AsyncMock, so awaiting it returns without error — this makes the health endpoint's 'await db_session.execute(text("SELECT 1"))' succeed.
     """
+
     mock_session = AsyncMock()
     return mock_session
 
