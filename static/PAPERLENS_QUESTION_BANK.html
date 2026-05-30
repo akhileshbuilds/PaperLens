@@ -884,6 +884,156 @@
                 <li>Config tests use <code>.env.test</code> loaded by pytest-dotenv, so we validate that Pydantic Settings correctly parses env vars, rejects invalid DB URLs, and handles nested OpenSearch config via the <code>__</code> delimiter."</li>
             </ul>`
         },
+
+        // ── Week 2: Unit Testing — Mocking Async Services ──────
+        {
+            zone: "zone1",
+            domain: "Unit Testing",
+            week: 2,
+            difficulty: "Foundational",
+            question: "What is the difference between MagicMock and AsyncMock, and when do you use each?",
+            answer: `<strong>The rule: if the code does <code>await something()</code>, that something must be AsyncMock.</strong>
+            <ul>
+                <li><code>MagicMock</code> is for synchronous operations: attribute access, property reads, regular method calls. When called, it returns another <code>MagicMock</code>.</li>
+                <li><code>AsyncMock</code> is for async operations. When called with <code>await mock_method()</code>, it returns its <code>return_value</code> instead of raising "object is not awaitable".</li>
+                <li><strong>Practical rule</strong>: look at how the production code uses it. If the code says <code>result = await client.search_papers(...)</code>, then <code>client.search_papers</code> must be an <code>AsyncMock</code>.</li>
+                <li><code>spec=ClassName</code> on either mock restricts the mock to only have attributes the real class has. If you typo a method name (<code>search_paper</code> instead of <code>search_papers</code>), it immediately raises <code>AttributeError</code> — preventing silent test mistakes.</li>
+                <li><strong>AsyncMock auto-creation</strong>: when you create <code>AsyncMock(spec=SemanticScholarClient)</code>, all async methods on the spec automatically become <code>AsyncMock</code> instances. You don't need to manually set each one.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "Unit Testing",
+            week: 2,
+            difficulty: "Intermediate",
+            question: "Why does Docling's DocumentConverter need sys.modules injection rather than a simple @patch decorator?",
+            answer: `<strong>@patch is too late — Docling loads models at import time, before any test function runs.</strong>
+            <ul>
+                <li>When Python first imports a module, it executes every line at the top level. <code>src/services/pdf_parser/docling.py</code> has <code>from docling.document_converter import DocumentConverter</code> at the top — this loads large ML models immediately.</li>
+                <li><code>@patch("...DocumentConverter")</code> activates only when the test <em>function</em> starts executing. By then, the module has already been imported once (during collection), and the real DocumentConverter has already loaded its models.</li>
+                <li><strong>sys.modules is Python's module cache</strong>: a dict mapping module names to loaded module objects. Before importing a module, Python checks this dict. If the name is already there, it uses the cached version and never executes the file.</li>
+                <li>By inserting <code>MagicMock()</code> objects into <code>sys.modules</code> for all docling submodules <em>before</em> any <code>from src.services...</code> import runs, we make Python believe docling is already loaded. Every subsequent <code>from docling.X import Y</code> gets a MagicMock instead of the real thing.</li>
+                <li>This must go in <code>conftest.py</code> at module level (not inside a fixture), because <code>conftest.py</code> is imported before any test file is imported.</li>
+                <li><strong>Same problem occurs with</strong>: torch, transformers, tensorflow, sentence-transformers — any library that loads weights at import time.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "Unit Testing",
+            week: 2,
+            difficulty: "Intermediate",
+            question: "How do you mock an async context manager (async with) in Python tests?",
+            answer: `<strong>You must mock both __aenter__ and __aexit__ as AsyncMock instances.</strong>
+            <ul>
+                <li><code>async with obj:</code> calls two dunder methods: <code>obj.__aenter__()</code> (async) returns the value bound to the <code>as</code> variable, and <code>obj.__aexit__(exc_type, exc_val, tb)</code> (async) is called on exit.</li>
+                <li>Both must be <code>AsyncMock</code> because they're called with <code>await</code> internally by the <code>async with</code> machinery.</li>
+                <li>Pattern for mocking <code>async with httpx.AsyncClient() as client:</code>:
+                <pre>mock_client = AsyncMock()
+mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+mock_client.__aexit__ = AsyncMock(return_value=False)
+mock_httpx_class.return_value = mock_client</pre>
+                </li>
+                <li><code>__aenter__</code> returns <code>mock_client</code> itself so the code inside <code>async with ... as client:</code> gets the same mock object.</li>
+                <li><code>__aexit__</code> returns <code>False</code> — returning <code>True</code> would suppress exceptions, which is not what you want in tests.</li>
+                <li><strong>SQLAlchemy's begin_nested() gotcha</strong>: <code>begin_nested()</code> is a <em>synchronous</em> call that <em>returns</em> an async context manager. The method call is sync (use <code>MagicMock</code>), the context manager entry/exit are async. If you make <code>begin_nested</code> an <code>AsyncMock</code>, calling it returns a coroutine — not a CM — and <code>async with</code> fails.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "Unit Testing",
+            week: 2,
+            difficulty: "Intermediate",
+            question: "What does @patch target, and why must it patch where the name is used rather than where it's defined?",
+            answer: `<strong>@patch replaces a name in a specific module's namespace — it doesn't replace the original object globally.</strong>
+            <ul>
+                <li>When Python executes <code>import httpx</code> at the top of <code>client.py</code>, it binds the name <code>httpx</code> in that module's namespace. <code>client.py</code> now has its own reference to the httpx library.</li>
+                <li><code>@patch("src.services.semantic_scholar.client.httpx.AsyncClient")</code> replaces the <code>AsyncClient</code> attribute on the <code>httpx</code> object <em>as it exists inside <code>client.py</code></em>.</li>
+                <li>If you patched <code>"httpx.AsyncClient"</code> directly, you'd be replacing it in the <code>httpx</code> module itself — but <code>client.py</code>'s local reference might already be bound to the original. The patch misses.</li>
+                <li><strong>The rule</strong>: patch the fully qualified path to where the name is <em>looked up</em> when the production code runs, not where it was originally defined.</li>
+                <li><strong>Interview phrasing</strong>: "I patch the name in the module under test, not in the module where it's defined."</li>
+                <li>The first positional parameter after <code>self</code> in the test function receives the mock object. Order is bottom-up when stacking multiple <code>@patch</code> decorators.</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "Unit Testing",
+            week: 2,
+            difficulty: "Intermediate",
+            question: "return_value vs side_effect on a mock — when do you use each, and what does side_effect with a list do?",
+            answer: `<strong>return_value is a fixed response; side_effect gives you behaviour.</strong>
+            <ul>
+                <li><code>mock.method.return_value = X</code> — every call to <code>mock.method()</code> returns <code>X</code>. Simplest case: "this method always succeeds and returns this data."</li>
+                <li><code>mock.method.side_effect = Exception("msg")</code> — every call raises the exception. Used for simulating failures: network errors, DB errors, API timeouts.</li>
+                <li><code>mock.method.side_effect = [response_1, response_2, response_3]</code> — calls return values from the list in order. First call → <code>response_1</code>, second call → <code>response_2</code>, etc. Used for retry testing: first call returns 429 (rate limit), second call returns 200 (success).</li>
+                <li>If <code>side_effect</code> is set, it takes priority over <code>return_value</code>.</li>
+                <li><strong>Example from SemanticScholarClient retry test</strong>:
+                <pre>mock_client.request = AsyncMock(side_effect=[
+    rate_limit_response,  # first call → 429
+    success_response,     # second call → 200
+])</pre>
+                This verifies the retry logic without needing a real API — and without sleeping for the real backoff delay (rate_limit_delay=0.0 in test settings).</li>
+                <li><code>mock.method.call_count</code> tells you how many times the method was called. Useful for asserting "400 is not retried" (<code>call_count == 1</code>) or "max_retries=2 means 3 total attempts" (<code>call_count == max_retries + 1</code>).</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "Unit Testing",
+            week: 2,
+            difficulty: "Advanced",
+            question: "When testing MetadataFetcherService, why do we patch PaperRepository entirely instead of just configuring the mock_async_session deeper?",
+            answer: `<strong>Unit tests test one layer at a time. Patching the boundary is the correct unit test boundary.</strong>
+            <ul>
+                <li><code>PaperRepository.upsert()</code> calls <code>get_by_s2_id()</code> → <code>await session.execute()</code> → <code>result.scalar_one_or_none()</code>. Each step returns a mock, and the real code then does <code>setattr(existing_paper, 'field', value)</code> on it. A mock doesn't have the same attributes as a real <code>Paper</code> ORM object — this chain breaks.</li>
+                <li>You could configure the mock chain (mock execute → mock result → mock scalar_one_or_none → mock paper), but that's testing the repository's internals inside a MetadataFetcher test. If the repository changes its implementation, your MetadataFetcher test breaks — a false failure.</li>
+                <li><strong>The principle</strong>: each service has its own unit tests. <code>test_metadata_fetcher.py</code> tests MetadataFetcher. <code>test_paper_repository.py</code> (if it exists) tests the repository. They shouldn't know each other's internals.</li>
+                <li>Patching: <code>with patch("src.services.metadata_fetcher.PaperRepository", return_value=mock_repo):</code> — when the service does <code>paper_repo = PaperRepository(session)</code>, it gets <code>mock_repo</code>. Then <code>await paper_repo.upsert(paper_data)</code> just calls the AsyncMock and returns immediately.</li>
+                <li><strong>Test isolation</strong>: if <code>PaperRepository</code> has a bug, only the repository tests fail — not the MetadataFetcher tests. This makes debugging failures much faster in CI.</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "Unit Testing",
+            week: 2,
+            difficulty: "Intermediate",
+            question: "Why do we test _download_and_parse_pdf directly instead of only testing fetch_and_process_papers end-to-end?",
+            answer: `<strong>Direct testing of internal methods isolates specific logic paths that are hard to trigger through the public interface.</strong>
+            <ul>
+                <li>Consider <code>test_download_and_parse_parse_raises_after_download</code>: download succeeds, then parse raises an exception. The expected return is <code>(paper, True, None)</code> — <code>is_downloaded=True</code> even though parsing failed. This tests that the flag is set <em>before</em> parsing, not after.</li>
+                <li>To trigger this through <code>fetch_and_process_papers</code>, you'd also need to mock <code>search_papers</code>, configure <code>begin_nested</code>, patch <code>PaperRepository</code>, and then verify the internal stat counts — a lot of setup for a behaviour that belongs entirely inside <code>_download_and_parse_pdf</code>.</li>
+                <li><strong>Testing private methods is acceptable when</strong>: the method has meaningful logic of its own, testing through the public interface requires too much setup, and the method is stable (unlikely to be refactored into something else soon).</li>
+                <li><strong>When to NOT test private methods</strong>: if the method is a one-liner or pure helper with no branching. Testing it directly over-constrains refactoring — you can't rename or restructure it without updating tests.</li>
+                <li>The naming convention <code>_method</code> (single underscore) means "internal, not part of the public API" but doesn't prevent external access — Python has no true private methods.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "Unit Testing",
+            week: 2,
+            difficulty: "Foundational",
+            question: "What is pytest's tmp_path fixture and why do PDF parser tests use real files instead of mocking the filesystem?",
+            answer: `<strong>Some logic can only be tested correctly with real files. When real I/O is fast and safe, use it.</strong>
+            <ul>
+                <li><code>tmp_path</code> is a built-in pytest fixture that provides a temporary directory unique to each test run. It's automatically cleaned up after the test session ends. No teardown code needed.</li>
+                <li>Usage: <code>pdf_path = tmp_path / "paper.pdf"</code> creates a Path object. <code>pdf_path.write_bytes(b"%PDF-1.4 fake")</code> creates the actual file.</li>
+                <li><strong>Why real files for PDF validation tests?</strong> <code>_validate_pdf()</code> does real filesystem operations: <code>pdf_path.stat().st_size</code>, <code>open(pdf_path, "rb").read(8)</code>, <code>pdfium.PdfDocument(str(pdf_path))</code>. Mocking all of these would require mocking the entire filesystem — more complex than just creating a real file.</li>
+                <li>The test for "missing file" uses <code>tmp_path / "nonexistent.pdf"</code> without creating the file — <code>stat()</code> on a nonexistent path raises <code>FileNotFoundError</code>, which <code>_validate_pdf</code> catches and converts to <code>PDFValidationError</code>.</li>
+                <li><strong>Rule of thumb</strong>: mock external services (APIs, databases, ML models). Use real filesystem with tmp_path for local file operations — it's fast (in-memory on most systems), isolated, and correctly tests the actual code path.</li>
+            </ul>`
+        },
+        {
+            zone: "interview",
+            domain: "Unit Testing",
+            week: 2,
+            difficulty: "Advanced",
+            question: "\"How do you unit test async services that depend on external APIs, ML models, and databases?\"",
+            answer: `"We test each service in isolation using Python's unittest.mock library, with three layers of mocking:
+            <ul>
+                <li><strong>ML model (Docling)</strong>: loads at import time, so we inject stubs into <code>sys.modules</code> in <code>conftest.py</code> <em>before</em> any src import runs. By the time tests execute, the model was never loaded. This keeps the test suite under 1 second even though Docling normally takes 20+ seconds to initialize.</li>
+                <li><strong>HTTP calls (httpx)</strong>: we use <code>@patch("src.services.client.httpx.AsyncClient")</code> to replace the client class with a mock. We set <code>__aenter__</code> and <code>__aexit__</code> as AsyncMock to support the <code>async with</code> pattern, and configure <code>request.side_effect=[...]</code> with lists of fake responses to test retry behaviour — first response is 429, second is 200.</li>
+                <li><strong>Database (SQLAlchemy)</strong>: we use <code>AsyncMock()</code> for the session, but SQLAlchemy's <code>begin_nested()</code> is a synchronous call that returns an async context manager — so we use <code>MagicMock(return_value=mock_cm)</code> for the call itself, with <code>AsyncMock</code> for the CM's <code>__aenter__</code>/<code>__aexit__</code>. For the repository layer, we patch the entire <code>PaperRepository</code> class — MetadataFetcher tests shouldn't test repository internals.</li>
+                <li><strong>Result</strong>: 24 tests, 0.74 seconds total. Each test exercises exactly one behaviour path, making failure messages immediately actionable without needing a running database or internet connection."</li>
+            </ul>`
+        },
     ];
 
     // ============================================================
