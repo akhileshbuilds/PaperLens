@@ -2,10 +2,27 @@
 Shared pytest fixtures for testing services in PaperLens.
 """
 
-# Import external libraries
+# Standard library
+import sys
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+
+# ── Block Docling ML model loading at import time ─────────────────────────────
+# Docling's DocumentConverter loads large ML models on first import. We stub out the relevant modules in sys.modules BEFORE any src imports, so the model is never initialised during the test session.
+_docling_mocks = [
+    "docling",
+    "docling.datamodel",
+    "docling.datamodel.base_models",
+    "docling.datamodel.pipeline_options",
+    "docling.document_converter",
+    "docling.pipeline",
+    "docling.backend",
+]
+
+for _mod in _docling_mocks:
+    if _mod not in sys.modules:
+        sys.modules[_mod] = MagicMock()
 
 # Import internal modules
 from src.schemas.semantic_scholar.paper import SemanticScholarPaper
