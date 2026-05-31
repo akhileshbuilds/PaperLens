@@ -211,7 +211,7 @@ The project is built incrementally over **8 weeks**. Weeks 1-7 mirror production
 | Week | Focus | Key Deliverable | Status |
 |------|-------|----------------|--------|
 | **1** | Infrastructure & Skeleton | FastAPI + Docker Compose (6 services) + health checks + tests | ✅ Complete |
-| **2** | Data Ingestion | Semantic Scholar client + Docling PDF parsing + Airflow DAG | 🟡 In Progress |
+| **2** | Data Ingestion | Semantic Scholar client + Docling PDF parsing + Airflow DAG | ✅ Complete |
 | **3** | Keyword Search (BM25) | OpenSearch index + multi-field boosted search + filtering | Planned |
 | **4** | Hybrid Search + Embeddings | Jina 1024-dim embeddings + RRF fusion + section-aware chunking | Planned |
 | **5** | Complete RAG System | Ollama LLM + streaming SSE + Gradio UI + prompt engineering | Planned |
@@ -394,7 +394,7 @@ tests/
 
 🚧 **Under active development** — Building week by week following the [implementation plan](static/PAPERLENS_MASTER_PLAN.md).
 
-**Current release: v0.1.0** — Infrastructure & project skeleton complete. Async FastAPI app, PostgreSQL, OpenSearch, Ollama, and Airflow running in Docker Compose. Health endpoint, dependency injection, test framework with mocked async DB sessions.
+**Current release: v0.2.0** — Data ingestion pipeline complete. Semantic Scholar client with rate limiting and retry logic, Docling PDF parser with structured section/table extraction, pipeline orchestrator with semaphore-based concurrency and savepoint-based batch writes, Airflow DAG for scheduled weekday ingestion, and 24 unit tests covering all three core services.
 
 ## License
 
