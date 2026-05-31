@@ -45,3 +45,15 @@ coverage/
 contexts/
 individual-plans/
 learnings/
+releases/
+# Added by code-review-graph
+.code-review-graph/
+
+.opencode.json
+.github/code-review-graph.instruction.md
+GEMINI.md
+QODER.md
+.cursorrules
+.windsurfrules
+.gemini/
+.kiro/
