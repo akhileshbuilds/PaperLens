@@ -42,10 +42,10 @@ coverage/
 *.pid
 
 # Static files
-contexts/
-individual-plans/
-learnings/
-releases/
+interview.md
+learning-plan/
+self-learning/
+
 # Added by code-review-graph
 .code-review-graph/
 

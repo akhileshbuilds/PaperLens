@@ -1,0 +1,404 @@
+# PaperLens — Complete Session Context
+
+> **Purpose**: Attach this file when starting a new conversation to provide full project context.
+> **Last updated**: May 30, 2026
+
+---
+
+## 1. User Background
+
+- AI/ML developer, 1-2 years professional experience (mostly AI dev, minimal infra)
+- Preparing for "AI Integration Engineer" role (JD: 4-7 years, DevSecOps + AI/ML)
+- Windows OS, VS Code, Python 3.12, UV package manager, CPU only (no GPU)
+- No cloud accounts yet (GCP Free Trial starting Week 9)
+- No Kubernetes experience (learning from scratch)
+- Available: 3-4 hours/day for 16 weeks (~400 total hours)
+- Daily blocks: 1.5-2hrs PaperLens | 1-1.5hrs infra/DevOps skill | 30min review
+
+---
+
+## 2. Guided Discovery Framework (How We Work)
+
+For every new module/concept, follow this 3-zone progression:
+
+**Zone 1 — Assistant explains (user absorbs)**
+Concepts, architecture, and the *why*. Things hard to discover by reading code alone.
+- Why does this component exist? What problem does it solve?
+- Tradeoffs of this approach vs alternatives
+- How it connects to the rest of the system
+- What would an interviewer ask about this?
+
+**Zone 2 — User designs, assistant reviews**
+Assistant frames 2-3 design questions with constraints. User reasons through them, then writes code. Assistant reviews for correctness, patterns, and gaps — not style.
+
+**Zone 3 — User executes alone**
+Mechanical/boilerplate work where patterns are already established. Assistant stays out unless asked.
+
+**Rules:**
+- User should struggle with the RIGHT things (architecture, design) not the WRONG things (obscure library bugs, Docker networking quirks). If stuck >15 min, ask.
+- Assistant never degrades to a step-list generator. Always teach the *why* before the *what*.
+- If user doesn't know Zone 2 answers, that's the cue to teach — walk through the reasoning, connect to interviews and real-world consequences.
+- Every module starts with Zone 1 — even if it seems simple. User values understanding over speed.
+- Goal: user can build any AI project independently after this, not just reproduce PaperLens.
+
+**Zone classification (learned in practice):**
+- Infra files (Dockerfile, compose, entrypoint, Makefile) = Zone 3. Adapt known patterns, move on.
+- Application code (services, schemas, agents, DAGs with business logic) = Zone 1 + Zone 2. Design and understand first.
+- Rule of thumb: "If the file is about WHAT your app does → write it. If it's about HOW it runs → adapt and move on."
+
+**Question Bank:** `static/PAPERLENS_QUESTION_BANK.html`
+- Interactive HTML with Zone 1 + Zone 2 + Interview questions, organized by domain and week
+- After each module, assistant adds new questions to the bank
+- User uses this for concept revision and interview prep
+
+---
+
+## 3. Projects
+
+### Track A: PaperLens Backend (Primary — 8 backend weeks)
+
+Agentic Literature Review Engine. Given a research question, discovers papers from Semantic Scholar (200M+ papers), parses PDFs via Docling, indexes with hybrid search (BM25 + KNN + RRF via OpenSearch), answers questions with local LLM (RAG), and in Week 8: cross-paper synthesis, contradiction detection, critic loop, persistent memory.
+
+**Stack**: FastAPI (async) · SQLAlchemy 2.0 (asyncpg) · PostgreSQL · OpenSearch · Ollama (llama3.2:1b) · Jina Embeddings (1024d) · LangGraph · Airflow · Redis · Langfuse · Gradio · Telegram bot · Docker Compose · Ruff · pytest
+
+### Track B: PaperLens Frontend (6 frontend weeks)
+
+React frontend for PaperLens. Health dashboard, search interface, chat with SSE streaming, agent mode, synthesis UI, production polish.
+
+**Stack**: React · Vite · Tailwind CSS · React Router · SSE streaming · Vitest
+
+### Track C: Infrastructure & MLOps (4 phases across 16 weeks)
+
+K8s (Minikube → GKE), Helm charts, GitHub Actions CI/CD, Terraform (GCP IaC), Prometheus/Grafana, DevSecOps (Trivy, Snyk, SonarCloud), Paper Classifier (DistilBERT → LoRA → ONNX → BentoML + MLflow), Argo CD/Rollouts. Paper Classifier is a separate repo within this track.
+
+**Goal**: Become a Full Stack AI Engineer with one deep project covering backend + frontend + infrastructure.
+
+---
+
+## 4. Architecture Decisions (Deviations from Reference Course)
+
+| Decision | Course | PaperLens |
+|----------|--------|-----------|
+| Database driver | Sync psycopg2 | Async asyncpg + async_sessionmaker |
+| Config location | `src/config.py` | `src/settings/config.py` + `logging.py` |
+| Environment values | development/staging/production | DEV/UAT/PROD |
+| Exception naming | `*Error` | `*Exception` |
+| Method naming | `teardown()`, `get_db_session()` | `close()`, `get_session()` |
+| Data source | arXiv API | Semantic Scholar API |
+| ORM style | Legacy Column() | Mapped[] + mapped_column() |
+| Base class | `declarative_base()` | `DeclarativeBase` |
+| Port | 8000 | 8585 |
+| Health endpoint | ping.py | health.py |
+| Dependencies type | PostgreSQLDatabase | BaseDatabase (abstract interface) |
+| DB credentials | test_user/test_password | paperlens_user/paperlens_password |
+
+---
+
+## 5. 8-Week PaperLens Development Plan
+
+| Week | Focus | Status |
+|------|-------|--------|
+| 1 | Infrastructure & Project Skeleton | ✅ Complete (v0.1.0) |
+| 2 | Data Ingestion (Semantic Scholar + Docling + Airflow) | ✅ Complete (v0.2.0) |
+| 3 | Keyword Search with OpenSearch (BM25) | Not started |
+| 4 | Hybrid Search (Chunking + Embeddings + RRF) | Not started |
+| 5 | Complete RAG System (LLM + Streaming + Gradio) | Not started |
+| 6 | Observability & Caching (Langfuse + Redis) | Not started |
+| 7 | Agentic RAG (LangGraph) & Telegram Bot | Not started |
+| 8 | PaperLens Extensions (Synthesis, Contradiction, Critic, Memory) | Not started |
+
+Full plan: `static/PAPERLENS_MASTER_PLAN.md`
+
+---
+
+## 6. 16-Week Calendar (3 Tracks Interleaved)
+
+All three tracks run in parallel. Each calendar week has work from 2-3 tracks.
+
+| CW | Track A (Backend) | Track B (Frontend) | Track C (Infra/MLOps) |
+|----|-------------------|--------------------|-----------------------|
+| 1 | Backend W1 Part 1 | — | K8s basics |
+| 2 | Backend W1 Part 2 | — | Deploy on Minikube |
+| 3 | Backend W2 Part 1 | — | GitHub Actions CI |
+| 4 | Backend W2 Part 2 | FE W1: React shell | Helm chart |
+| 5 | Backend W3: BM25 | FE W2: Health dashboard | MLflow + Paper Classifier |
+| 6 | Backend W4: Hybrid search | FE W3: Search interface | DistilBERT + LoRA |
+| 7 | Backend W5 Part 1: RAG | FE W3 finish | ONNX + BentoML |
+| 8 | Backend W5 Part 2: Gradio | FE W4: Chat + SSE | BentoML deploy + W&B |
+| 9 | Backend W6 Part 1: Observability | FE W4 finish | Terraform + GCP setup |
+| 10 | Backend W6 Part 2 | FE W5: Routing + Agent UI | GKE cluster via Terraform |
+| 11 | Backend polish | FE W5 finish | Prometheus/Grafana + DevSecOps |
+| 12 | Integration tests | FE W6: Production polish | OPA Gatekeeper |
+| 13 | Backend W7: Agentic RAG | — | Argo CD (GitOps) |
+| 14 | Backend W7 Part 2: Telegram | — | Argo Rollouts (canary) |
+| 15 | Backend W8: Extensions | — | Ragas eval + AI safety |
+| 16 | Backend W8 finish | — | Portfolio polish |
+
+**Source of truth**:
+- Visual slides: `static/PAPERLENS_MASTER_STORYBOOK.html`
+- Interactive tracker: `static/PAPERLENS_PROGRESS_TRACKER.html`
+- File-by-file guide: `static/PAPERLENS_MASTER_PLAN.md`
+- Phase docs: `static/learning-plan/PHASE[1-4]_*.md`
+
+---
+
+## 7. Week 1 Progress (as of April 10, 2026)
+
+### Completed:
+1. `pyproject.toml` — deps, dev deps, ruff, pytest config
+2. `.env` + `.env.example` — Configured with PaperLens env vars
+3. `.dockerignore` — Excludes .venv, .git, notebooks, tests, static
+4. Full directory structure — all src/, tests/, airflow/ packages with __init__.py
+5. `src/settings/config.py` — BaseConfigSettings, OpenSearchSettings, Settings, get_settings()
+6. `src/settings/logging.py` — setup_logging() with basicConfig
+7. `src/exceptions.py` — Full exception hierarchy (11+ classes)
+8. `src/db/interfaces/base.py` — BaseDatabase(ABC), BaseRepository(ABC) — all async
+9. `src/db/interfaces/postgresql.py` — Base(DeclarativeBase), PostgreSQLSettings, PostgreSQLDatabase
+10. `src/db/factory.py` — async make_database()
+11. `src/models/paper.py` — Paper ORM with 25+ fields (S2 + PDF + timestamps)
+12. `src/schemas/semantic_scholar/paper.py` — SemanticScholarPaper, PaperBase, PaperCreate, PaperResponse
+13. `src/schemas/api/health.py` — ServiceStatus, HealthResponse
+14. `src/repositories/paper.py` — async PaperRepository (CRUD, upsert, processing stats)
+15. `src/middlewares.py` — log_request(), log_error() helper functions
+16. `src/dependencies.py` — get_settings (lru_cache), get_database, get_db_session + Annotated type aliases (SettingsDependency, DatabaseDependency, SessionDependency)
+17. `src/routers/health.py` — GET /health with DB health check via text("SELECT 1")
+18. `src/main.py` — FastAPI app with lifespan (startup: make_database → app.state, shutdown: close)
+19. `Dockerfile` — Multi-stage UV build (base: uv:python3.12-bookworm, final: python:3.12.8-slim), port 8585
+20. `compose.yml` — 5 services: api, postgres:17-alpine, opensearch:3, opensearch-dashboards:3, ollama
+21. `Makefile` — start, stop, restart, status, logs, health, setup, format, lint, test, cleanup
+
+### Completed (continued):
+22. `airflow/Dockerfile` — python:3.12-slim, Airflow 2.10.3, build-from-scratch
+23. `airflow/entrypoint.sh` — db init → admin user → webserver daemon → scheduler foreground
+24. `airflow/requirements-airflow.txt` — httpx, sqlalchemy<2.0, pydantic, docling, opensearch-py, psycopg2-binary
+25. `airflow/dags/health_dag.py` — API health + DB connectivity check
+26. `airflow/README.md` — Current-state documentation
+27. `compose.yml` — Added airflow service (6 total services)
+28. `tests/conftest.py` — mock_db_session (AsyncMock), async_client with dependency_overrides
+29. `tests/api/routers/test_health.py` — Healthy + degraded endpoint tests
+30. `tests/unit/test_config.py` — Settings defaults, DB URL validation, nested OpenSearch config
+31. `.env.test` — Test environment configuration (pytest-dotenv loads via pyproject.toml)
+
+---
+
+## 7b. Week 2 Progress (as of May 30, 2026) — ✅ Complete (v0.2.0)
+
+### Completed:
+1. `src/settings/config.py` — Added SemanticScholarSettings (env_prefix="SEMANTIC_SCHOLAR__"), PDFParserSettings (env_prefix="PDF_PARSER__"), wired into Settings
+2. `src/exceptions.py` — Added 4 S2 exceptions: SemanticScholarException, SemanticScholarBadRequest, SemanticScholarPaperNotFound, SemanticScholarRateLimitError, SemanticScholarServerError
+3. `src/services/semantic_scholar/client.py` — SemanticScholarClient with search_papers(), get_papers_batch(), download_pdf(), rate limiting (_last_request_time + asyncio.sleep), retry with exponential backoff (429/5xx only), httpx.AsyncClient
+4. `src/services/semantic_scholar/factory.py` — make_semantic_scholar_client()
+5. `src/schemas/pdf_parser/models.py` — ParserType enum, PaperSection, PaperFigure, PaperTable (with content), PdfContent (with page_count, file_size_bytes, parse_duration_seconds)
+6. `src/services/pdf_parser/docling.py` — DoclingParser with _validate_pdf() (empty/size/header/pages), parse_pdf() with section extraction state machine, graceful skip for size/page limits (returns None)
+7. `src/services/pdf_parser/parser.py` — PDFParserService thin wrapper, uses asyncio.to_thread() for CPU-bound Docling calls
+8. `src/services/pdf_parser/factory.py` — make_pdf_parser_service() with @lru_cache (Docling loads ML models)
+9. `.env` — Added SEMANTIC_SCHOLAR__* and PDF_PARSER__* env vars
+10. `src/services/metadata_fetcher.py` — MetadataFetcherService orchestrator: fetch_and_process_papers() pipeline (search → download → parse → store), 3-tuple result pattern (paper, is_downloaded, pdf_content), semaphore-based concurrency control, savepoint-based partial batch commits (begin_nested), factory function make_metadata_fetcher_service()
+
+11. `airflow/dags/s2_ingestion/common.py` — Shared factories: `get_metadata_fetcher()`, `@asynccontextmanager get_async_session()` with engine dispose in finally
+12. `airflow/dags/s2_ingestion/setup.py` — `setup_environment` task: SELECT 1 DB check, pushes XCom `{db_host, db_connected}` (hostname only, never full credentials URL)
+13. `airflow/dags/s2_ingestion/fetching.py` — `fetch_papers` task: loops queries with per-query try/except, raises RuntimeError only if ALL queries fail, returns `{query_results, error_count, total_queries}`
+14. `airflow/dags/s2_ingestion/reporting.py` — `generate_report` task: pulls XCom from both upstream tasks, accesses `r["stats"]["papers_fetched"]` (nested under "stats" key), logs JSON summary
+15. `airflow/dags/s2_paper_ingestion.py` — DAG definition: schedule `"0 6 * * 1-5"`, task_ids: `setup_environment`, `fetch_papers`, `generate_report`
+16. `airflow/requirements-airflow.txt` — Added `sqlalchemy>=2.0.0`, `asyncpg`
+17. `tests/unit/conftest.py` — Docling `sys.modules` stubs before any src import; fixtures: `semantic_scholar_settings`, `mock_settings`, `mock_semantic_scholar_client`, `mock_pdf_parser`, `mock_async_session`, `sample_semantic_paper`, `sample_s2_paper_no_pdf`
+18. `tests/unit/services/test_semantic_scholar_client.py` — 8 tests: search success/empty, 400 no-retry, 429 exhausts retries, 429 retries-then-succeeds, batch null filtering, PDF cache hit, non-PDF Content-Type
+19. `tests/unit/services/test_pdf_parser.py` — 7 tests: file not found, parse success, Docling returns None, to_thread delegation, empty file, missing header, oversized file
+20. `tests/unit/services/test_metadata_fetcher.py` — 9 tests: no papers, search fails, full pipeline, paper without PDF, download failure; `_download_and_parse_pdf` (4 direct cases)
+
+**24 unit tests, 0 failures, 0 warnings**
+
+---
+
+## 8. Technical Patterns
+
+### Config
+- `BaseConfigSettings(BaseSettings)` with `env_nested_delimiter="__"`, `frozen=True`, `extra="ignore"`
+- Top-level fields: single underscore env vars (`POSTGRES_DATABASE_URL`)
+- Nested classes: double underscore env vars (`OPENSEARCH__HOST`)
+- Validator ensures postgresql:// or postgresql+asyncpg:// prefix
+
+### Database (Async)
+- `BaseDatabase(ABC)` → `PostgreSQLDatabase` via `make_database()` factory
+- `create_async_engine` + `async_sessionmaker` + `AsyncSession`
+- Table creation: `await conn.run_sync(Base.metadata.create_all)`
+- Session: `@asynccontextmanager` yielding session, rollback on exception
+
+### Schemas
+- `SemanticScholarPaper` — raw S2 API shape with `alias="paperId"`, `populate_by_name=True`
+- `PaperBase` — flattened snake_case matching ORM columns
+- `PaperCreate(PaperBase)` — adds PDF processing fields, all Optional
+- `PaperResponse(PaperCreate)` — adds id, timestamps, `from_attributes=True`
+
+### Repository
+- Takes `AsyncSession` in constructor
+- `select()` + `session.execute()` + `scalar_one_or_none()` / `scalars().all()`
+- `upsert()` uses `model_dump(exclude_unset=True)` to avoid overwriting with None
+
+### Dependencies
+- `get_settings()` with `@lru_cache` returns `Settings()`
+- `get_database(request)` reads from `request.app.state.database`
+- `get_db_session(database)` chains via `Depends(get_database)`, yields session
+- Typed aliases: `SettingsDependency`, `DatabaseDependency`, `SessionDependency`
+
+### Testing (Async)
+- **pytest-asyncio** with `asyncio_mode = "auto"` — all async tests/fixtures run automatically
+- **pytest-dotenv** loads `.env.test` via `env_files` in pyproject.toml (do NOT also install pytest-env — they conflict)
+- **Mock pattern**: `AsyncMock()` creates a mock session where `await mock.execute()` succeeds by default
+- **Dependency override**: `app.dependency_overrides[get_db_session] = async_generator_that_yields_mock` — FastAPI swaps real DB for mock
+- **Override must be async generator** (uses `yield`, not `return`) because `get_db_session` is itself an async generator
+- **Cleanup**: `app.dependency_overrides.clear()` after each test to prevent leaking
+- **httpx.AsyncClient**: uses `ASGITransport(app=app)` — NOT the deprecated `app=` parameter
+- **Simulating failure**: `mock_db_session.execute.side_effect = Exception(...)` makes the mock raise on next call
+
+### Semantic Scholar Client
+- `SemanticScholarClient` takes `SemanticScholarSettings` via constructor
+- Rate limiting: timestamp tracking (`_last_request_time` + `asyncio.sleep(delta)`) — sufficient for single-caller pipeline
+- Retry: only 429 + 5xx, max 3 retries, exponential backoff (`2 ** attempt`). 400/404 fail immediately.
+- `_make_request()`: central HTTP method with retry loop. Creates fresh `httpx.AsyncClient` per call via `async with`.
+- `search_papers()`: `GET /paper/search` → parses `response["data"]` into `list[SemanticScholarPaper]`
+- `get_papers_batch()`: `POST /paper/batch` → response is a JSON array directly (not `{"data": [...]}`) — filter `None` entries for missing papers
+- `download_pdf()`: direct GET to PDF URL (not S2 API), `follow_redirects=True`, idempotent (checks file exists first), no rate limiting
+- `fields` param: comma-joined list sent as query param (not body), defaults from settings, overridable per call
+- S2 API: `fields=` must use camelCase API names (`fieldsOfStudy`, `isOpenAccess`, `openAccessPdf`, `publicationDate`), NOT snake_case
+
+### PDF Parser
+- `DoclingParser` (sync): `_validate_pdf()` checks empty/size/header/pages via pypdfium2. `parse_pdf()` is sync (CPU-bound).
+- `PDFParserService` (async wrapper): calls `await asyncio.to_thread(docling.parse_pdf, path)` — offloads CPU work to thread pool, keeps event loop free.
+- Section extraction: state machine over `doc.texts` — accumulates text under current section, creates new PaperSection on header labels (`title`, `section_header`). Default section title "Content" for pre-header text.
+- Graceful degradation: PDF too big/too many pages → returns `None` (not an error). Corrupted/invalid → raises `PDFValidationError`. Parse failure → raises `PDFParsingException`.
+- Factory uses `@lru_cache(maxsize=1)` — Docling loads ML models on first init, expensive to recreate.
+
+### Airflow DAGs (Week 2 pattern)
+- Tasks are split across modules: `common.py` (factories), `setup.py`, `fetching.py`, `reporting.py`, `dag.py`
+- No `provide_context=True` in Airflow 2.x — `**context` or `ti = kwargs['ti']` instead
+- `schedule=` not `schedule_interval=` (Airflow 2.4+)
+- `start_date` on DAG directly, not on operators
+- `asyncio.run()` bridge in task functions: the sync task wrapper calls `asyncio.run(_async_task())` — can't `await` in a regular Python function
+- XCom security: never push DB URLs or credentials. Use `urlparse(url).hostname` and push only the hostname.
+- `get_async_session()` in Airflow: creates one-off engine (`create_async_engine`), yields session, `finally: await engine.dispose()` — no shared connection pool between tasks
+- Reporting task: XCom values accessed as `r["stats"]["papers_fetched"]` (dict nested under "stats" key)
+
+### Unit Testing (Week 2 patterns)
+
+**Blocking ML models at import time:**
+```python
+# In conftest.py — BEFORE any src.* imports
+import sys
+from unittest.mock import MagicMock
+for mod in ["docling", "docling.document_converter", "docling.datamodel.base_models", ...]:
+    if mod not in sys.modules:
+        sys.modules[mod] = MagicMock()
+```
+`@patch` activates at test execution time — too late. Docling loads models when the module is imported. `sys.modules` injection runs at conftest import time, before any `src.*` code runs.
+
+**`MagicMock` vs `AsyncMock`:**
+- `MagicMock` — for regular sync calls. Attribute access, property reads, sync method calls.
+- `AsyncMock` — for `await`-able calls. Any method you call with `await` must be `AsyncMock`, otherwise pytest raises "object is not awaitable."
+- `spec=ClassName` on either — restricts the mock to only have attributes the real class has. Prevents silent typos.
+
+**Mocking `async with` context managers:**
+```python
+mock_client = AsyncMock()
+mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+mock_client.__aexit__ = AsyncMock(return_value=False)
+```
+`async with obj:` calls `obj.__aenter__()` (async) to get the context value, and `obj.__aexit__()` (async) on exit. Both must be `AsyncMock`. `return_value=mock_client` gives back the same object inside the `async with` block.
+
+**`@patch` path rule:** Always patch where the name is *used*, not where it's defined.
+```python
+@patch("src.services.semantic_scholar.client.httpx.AsyncClient")
+# NOT: @patch("httpx.AsyncClient")
+```
+The production code does `import httpx` at the top of `client.py`. That binds the name `httpx` inside the `client` module. You must replace it there.
+
+**`return_value` vs `side_effect`:**
+- `mock.method.return_value = X` — always returns X
+- `mock.method.side_effect = Exception("msg")` — always raises
+- `mock.method.side_effect = [response1, response2]` — returns values in order across successive calls (for retry testing)
+
+**`begin_nested()` gotcha — sync call, async CM:**
+```python
+# WRONG — AsyncMock makes begin_nested() return a coroutine
+mock_session = AsyncMock()
+# mock_session.begin_nested() returns a coroutine, not a CM → async with fails
+
+# CORRECT
+mock_nested_cm = AsyncMock()
+mock_nested_cm.__aenter__ = AsyncMock(return_value=mock_nested_cm)
+mock_nested_cm.__aexit__ = AsyncMock(return_value=False)
+mock_session.begin_nested = MagicMock(return_value=mock_nested_cm)
+# begin_nested() is called synchronously → returns mock_nested_cm
+# async with mock_nested_cm: → works
+```
+SQLAlchemy's `begin_nested()` is a regular method (sync call) that returns an async context manager. `AsyncMock` would make it a coroutine — wrong.
+
+**Unit test boundary — patch the layer you're not testing:**
+When testing `MetadataFetcherService`, patch `PaperRepository` entirely:
+```python
+with patch("src.services.metadata_fetcher.PaperRepository", return_value=mock_repo):
+    stats = await service.fetch_and_process_papers(...)
+```
+`PaperRepository` has its own tests. If it has a bug, it should fail *its own* tests — not the MetadataFetcher tests. Patching the boundary prevents cascading failures and deep mock chains.
+
+**`asyncio_mode = "auto"` (pyproject.toml):** All `async def test_*` functions run automatically on the event loop. No `@pytest.mark.asyncio` decorator needed.
+
+**`model_copy(update={...})` for frozen Pydantic models:**
+```python
+settings = semantic_scholar_settings.model_copy(update={"pdf_cache_dir": str(tmp_path)})
+```
+Pydantic's `frozen=True` makes instances immutable. `model_copy` creates a new instance with one field changed. Do NOT do `settings.field = value` — it raises `ValidationError`.
+
+### Releases
+- Semantic versioning: v0.1.0 (Week 1), v0.2.0 (Week 2), ... v0.8.0 (Week 8) → v1.0.0 (complete)
+- Full releases (not pre-releases), created on GitHub after each week's commits
+- Release notes: `static/releases/v{version}.md`
+
+---
+
+## 9. Environment Vars (Week 1)
+
+```
+DEBUG=true
+ENVIRONMENT=DEV
+APP_VERSION=0.1.0
+SERVICE_NAME=paperlens-api
+POSTGRES_DATABASE_URL=postgresql+asyncpg://paperlens_user:paperlens_password@localhost:5432/paperlens_db
+POSTGRES_ECHO_SQL=false
+POSTGRES_POOL_SIZE=20
+POSTGRES_MAX_OVERFLOW=0
+OLLAMA_HOST=http://localhost:11434
+OLLAMA_MODEL=llama3.2:1b
+OLLAMA_TIMEOUT=300
+OPENSEARCH__HOST=http://localhost:9200
+OPENSEARCH__INDEX_NAME=paperlens-papers
+
+# Added in Week 2
+SEMANTIC_SCHOLAR__API_KEY=
+SEMANTIC_SCHOLAR__BASE_URL=https://api.semanticscholar.org/graph/v1
+SEMANTIC_SCHOLAR__MAX_RESULTS=100
+SEMANTIC_SCHOLAR__MAX_RETRIES=3
+SEMANTIC_SCHOLAR__RATE_LIMIT_DELAY=1.0
+PDF_PARSER__MAX_PAGES=100
+PDF_PARSER__MAX_FILE_SIZE_MB=50
+PDF_PARSER__DO_OCR=false
+PDF_PARSER__DO_TABLE_STRUCTURE=true
+```
+
+---
+
+## 10. Design Patterns
+- Pydantic Settings with nested config + frozen instances
+- Abstract DB interface → concrete implementation (Strategy)
+- Repository pattern for data access
+- Factory pattern for service creation
+- Dependency injection via FastAPI (Annotated + Depends)
+
+## 11. Skills Deferred (Conceptual Awareness for Interviews)
+KServe, Seldon Core, NVIDIA Triton, Ray Serve, Kubeflow, Kafka/RabbitMQ, Istio/Envoy, Vault, CUDA, Sigstore, Feast, Great Expectations
+
+## 12. Key References
+- Implementation plan: `static/PAPERLENS_MASTER_PLAN.md`
+- Learning plan overview: `static/learning-plan/LEARNING_PLAN_OVERVIEW.md`
+- Phase plans: `static/learning-plan/PHASE[1-4]_*.md`
+- Reference course (patterns only): `production-agentic-rag-course/`

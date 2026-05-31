@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaperLens Frontend — React UI Storybook</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    height: 100%;
+    overflow: hidden;
+    background: #FFFFFF;
+  }
+
+  /* ==============================
+     SLIDE CONTAINER
+     ============================== */
+  .deck {
+    display: flex;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    height: 100vh;
+    width: 1000vw;
+  }
+
+  .slide {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 80px 100px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide-scroll {
+    overflow-y: auto;
+    align-items: flex-start;
+    padding-top: 40px;
+    padding-bottom: 120px;
+  }
+
+  .slide-inner { max-width: 1400px; width: 100%; }
+  .slide-light { background: #FFFFFF; color: #2E2E38; }
+  .slide-dark { background: #0F1923; color: #FFFFFF; }
+  .slide-accent { background: #0D2137; color: #FFFFFF; }
+
+  /* ==============================
+     NAVIGATION BAR
+     ============================== */
+  .nav-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    background: rgba(15, 25, 35, 0.97);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    z-index: 100;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .nav-btn {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1.5px solid rgba(255, 255, 255, 0.2);
+    background: transparent;
+    color: #C4C4CD;
+    font-family: 'Segoe UI', -apple-system, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .nav-btn:hover { border-color: #61DAFB; color: #61DAFB; }
+  .nav-btn.active { background: #61DAFB; border-color: #61DAFB; color: #0F1923; }
+
+  .nav-arrow {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: none;
+    background: rgba(255, 255, 255, 0.1);
+    color: #FFFFFF;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .nav-arrow:hover { background: rgba(97, 218, 251, 0.2); color: #61DAFB; }
+
+  .nav-divider { width: 1px; height: 24px; background: rgba(255, 255, 255, 0.15); margin: 0 4px; }
+  .nav-label { font-size: 11px; color: #747480; letter-spacing: 0.5px; margin: 0 6px; }
+
+  /* ==============================
+     TYPOGRAPHY
+     ============================== */
+  .slide-badge {
+    display: inline-block;
+    background: #61DAFB;
+    color: #0F1923;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .slide-badge-dark {
+    display: inline-block;
+    background: #1A3347;
+    color: #61DAFB;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .slide-badge-outline {
+    display: inline-block;
+    border: 1.5px solid #2E2E38;
+    color: #2E2E38;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .slide-title {
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1.15;
+    margin-bottom: 16px;
+    color: #2E2E38;
+  }
+
+  .slide-dark .slide-title, .slide-accent .slide-title { color: #FFFFFF; }
+
+  .slide-subtitle {
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.6;
+    max-width: 1000px;
+    color: #747480;
+    margin-bottom: 32px;
+  }
+
+  .slide-dark .slide-subtitle, .slide-accent .slide-subtitle { color: #A0B4C8; }
+
+  .hl { color: #61DAFB; }
+  .hl-teal { color: #4ECDC4; }
+  .hl-text {
+    text-decoration: underline;
+    text-decoration-color: #61DAFB;
+    text-underline-offset: 6px;
+    text-decoration-thickness: 4px;
+  }
+
+  /* ==============================
+     WEEK CARDS
+     ============================== */
+  .week-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 24px;
+  }
+
+  .week-grid-3 { grid-template-columns: repeat(3, 1fr); }
+
+  .week-card {
+    background: #FAFAFA;
+    border: 1.5px solid #E7E7EA;
+    border-radius: 10px;
+    padding: 20px 24px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+
+  .week-card:hover {
+    border-color: #61DAFB;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    transform: translateY(-2px);
+  }
+
+  .week-number {
+    display: inline-block;
+    background: #61DAFB;
+    color: #0F1923;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 28px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .week-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: #2E2E38;
+    margin-bottom: 6px;
+  }
+
+  .week-desc {
+    font-size: 12px;
+    color: #747480;
+    line-height: 1.6;
+    margin-bottom: 10px;
+  }
+
+  .week-stat {
+    font-size: 11px;
+    font-weight: 600;
+    color: #61DAFB;
+  }
+
+  .week-hint {
+    font-size: 9px;
+    color: #B0B0B8;
+    margin-top: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* ==============================
+     TECH STACK CARDS
+     ============================== */
+  .tech-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .tech-card {
+    background: #FAFAFA;
+    border: 1.5px solid #E7E7EA;
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    transition: box-shadow 0.2s ease;
+  }
+
+  .tech-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+
+  .tech-icon { font-size: 28px; margin-bottom: 8px; }
+  .tech-name { font-size: 13px; font-weight: 700; color: #2E2E38; margin-bottom: 3px; }
+  .tech-role { font-size: 10px; color: #747480; line-height: 1.4; }
+  .tech-port { font-size: 10px; font-weight: 600; color: #61DAFB; margin-top: 6px; font-family: 'Consolas', 'Monaco', monospace; }
+
+  /* ==============================
+     ARCHITECTURE LAYERS
+     ============================== */
+  .arch-stack { margin-top: 20px; }
+
+  .arch-layer {
+    border-radius: 8px;
+    padding: 14px 18px;
+    border-left: 5px solid #C4C4CD;
+    border-top: 1.5px solid #E0E0E4;
+    border-right: 1.5px solid #E0E0E4;
+    border-bottom: 1.5px solid #E0E0E4;
+    background: #F7F7F9;
+    margin-bottom: 8px;
+  }
+
+  .arch-pages { border-left-color: #1565C0; background: #E8F0FE; }
+  .arch-components { border-left-color: #6A1B9A; background: #F3E5F5; }
+  .arch-hooks { border-left-color: #2E7D32; background: #E6F4EA; }
+  .arch-api { border-left-color: #E65100; background: #FFF3E0; }
+  .arch-context { border-left-color: #00838F; background: #E0F7FA; }
+  .arch-infra { border-left-color: #546E7A; background: #ECEFF1; }
+
+  .arch-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #2E2E38;
+    margin-bottom: 6px;
+  }
+
+  .arch-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .arch-box {
+    flex: 1;
+    min-width: 100px;
+    background: #FFFFFF;
+    border: 2px solid rgba(0,0,0,0.08);
+    border-radius: 6px;
+    padding: 8px 12px;
+  }
+
+  .arch-box-name { font-size: 12px; font-weight: 700; color: #2E2E38; margin-bottom: 2px; }
+  .arch-box-desc { font-size: 10px; color: #555; line-height: 1.4; }
+
+  .arch-connector { display: flex; justify-content: center; padding: 3px 0; }
+  .arch-connector-line { width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 10px solid #2E2E38; }
+
+  /* ==============================
+     PATTERN CARDS
+     ============================== */
+  .pattern-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .pattern-card {
+    background: #FAFAFA;
+    border: 1.5px solid #E7E7EA;
+    border-radius: 10px;
+    padding: 16px;
+    transition: box-shadow 0.2s ease;
+  }
+
+  .pattern-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+
+  .pattern-name { font-size: 13px; font-weight: 700; color: #2E2E38; margin-bottom: 4px; }
+  .pattern-where { font-size: 10px; color: #61DAFB; font-weight: 600; margin-bottom: 6px; }
+  .pattern-why { font-size: 11px; color: #747480; line-height: 1.5; }
+
+  /* ==============================
+     CONCEPT TABLE
+     ============================== */
+  .concept-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 16px; }
+  .concept-table th { background: #F7F7F9; padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #747480; border-bottom: 2px solid #E7E7EA; }
+  .concept-table td { padding: 8px 12px; border-bottom: 1px solid #F0F0F4; color: #2E2E38; }
+  .concept-table td:first-child { font-family: 'Consolas', 'Monaco', monospace; font-size: 11px; font-weight: 600; color: #1565C0; }
+  .concept-table tr:hover td { background: #FAFAFA; }
+
+  /* ==============================
+     FILE CHECKLIST TABLE
+     ============================== */
+  .file-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 16px; }
+  .file-table th { background: #F7F7F9; padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #747480; border-bottom: 2px solid #E7E7EA; }
+  .file-table td { padding: 8px 12px; border-bottom: 1px solid #F0F0F4; color: #2E2E38; }
+  .file-table td:first-child { font-family: 'Consolas', 'Monaco', monospace; font-size: 11px; font-weight: 600; color: #1565C0; }
+  .file-table tr:hover td { background: #FAFAFA; }
+
+  /* ==============================
+     METRIC CARDS
+     ============================== */
+  .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 20px; }
+  .metric-card { background: #FAFAFA; border: 1.5px solid #E7E7EA; border-radius: 10px; padding: 16px; text-align: center; }
+
+  .slide-dark .metric-card, .slide-accent .metric-card { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.12); }
+  .slide-dark .metric-number, .slide-accent .metric-number { color: #FFFFFF; }
+  .slide-dark .metric-label, .slide-accent .metric-label { color: #A0B4C8; }
+  .slide-dark .metric-desc, .slide-accent .metric-desc { color: #6B7F94; }
+
+  .metric-number { font-size: 28px; font-weight: 700; color: #2E2E38; margin-bottom: 2px; }
+  .metric-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #747480; }
+  .metric-desc { font-size: 10px; color: #B0B0B8; margin-top: 4px; }
+
+  /* ==============================
+     STATUS TAGS
+     ============================== */
+  .tag { display: inline-block; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 2px 8px; border-radius: 4px; margin: 0 4px 4px 0; }
+  .tag-jsx { background: #E8F0FE; color: #1565C0; }
+  .tag-state { background: #E6F4EA; color: #2E7D32; }
+  .tag-hooks { background: #F3E5F5; color: #6A1B9A; }
+  .tag-routing { background: #FFF3E0; color: #E65100; }
+  .tag-api { background: #FFEBEE; color: #C62828; }
+  .tag-deploy { background: #ECEFF1; color: #37474F; }
+
+  /* ==============================
+     PROBLEM CARDS
+     ============================== */
+  .problem-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 24px;
+  }
+
+  .problem-card {
+    background: rgba(255,255,255,0.05);
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 20px;
+  }
+
+  .problem-icon { font-size: 28px; margin-bottom: 10px; }
+  .problem-title { font-size: 14px; font-weight: 700; color: #FFFFFF; margin-bottom: 6px; }
+  .problem-desc { font-size: 12px; color: #A0B4C8; line-height: 1.6; }
+
+  /* ==============================
+     LAYOUT WIREFRAME
+     ============================== */
+  .wireframe {
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 24px;
+    font-size: 11px;
+    max-width: 900px;
+  }
+
+  .wf-navbar {
+    background: rgba(255,255,255,0.08);
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .wf-nav-logo { font-weight: 700; font-size: 14px; color: #61DAFB; }
+  .wf-nav-links { display: flex; gap: 16px; }
+  .wf-nav-link { color: #A0B4C8; font-weight: 600; font-size: 11px; }
+  .wf-nav-link.active { color: #FFFFFF; }
+
+  .wf-body { display: flex; min-height: 280px; }
+
+  .wf-sidebar {
+    width: 180px;
+    background: rgba(255,255,255,0.04);
+    border-right: 1px solid rgba(255,255,255,0.08);
+    padding: 12px;
+    flex-shrink: 0;
+  }
+
+  .wf-sidebar-title { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #61DAFB; margin-bottom: 8px; }
+  .wf-sidebar-item { font-size: 10px; color: #6B7F94; padding: 4px 0; }
+
+  .wf-main { flex: 1; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .wf-main-label { font-size: 14px; font-weight: 700; color: #FFFFFF; margin-bottom: 4px; }
+  .wf-main-desc { font-size: 11px; color: #6B7F94; text-align: center; }
+
+  .wf-statusbar {
+    background: rgba(255,255,255,0.06);
+    padding: 6px 16px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    gap: 20px;
+    font-size: 10px;
+    color: #6B7F94;
+  }
+
+  .wf-status-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+  .wf-dot-green { background: #4ECDC4; }
+  .wf-dot-gray { background: #555; }
+
+  /* ==============================
+     COMPONENT TREE
+     ============================== */
+  .tree { font-family: 'Consolas', 'Monaco', monospace; font-size: 12px; line-height: 1.8; margin-top: 16px; }
+  .tree-node { color: #61DAFB; font-weight: 700; }
+  .tree-dim { color: #6B7F94; }
+  .tree-indent { padding-left: 20px; }
+  .tree-indent-2 { padding-left: 40px; }
+  .tree-indent-3 { padding-left: 60px; }
+  .tree-indent-4 { padding-left: 80px; }
+
+  /* ==============================
+     PIPELINE FLOW
+     ============================== */
+  .pipeline-flow { display: flex; align-items: stretch; gap: 0; margin-top: 24px; overflow-x: auto; padding-bottom: 8px; }
+  .pipeline-stage { flex: 1; min-width: 115px; background: #FAFAFA; border: 1.5px solid #E7E7EA; border-radius: 10px; padding: 14px; }
+  .pipeline-stage-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #2E2E38; margin-bottom: 6px; }
+  .pipeline-stage-desc { font-size: 10px; color: #747480; line-height: 1.5; }
+  .pipeline-arrow { display: flex; align-items: center; padding: 0 6px; flex-shrink: 0; font-size: 16px; color: #C4C4CD; }
+
+  /* ==============================
+     COMPARISON TABLE
+     ============================== */
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 16px; }
+  .cmp-table th { background: rgba(255,255,255,0.05); padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #A0B4C8; border-bottom: 2px solid rgba(255,255,255,0.1); }
+  .cmp-table td { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.06); color: #D0D8E0; }
+  .cmp-table td:first-child { font-weight: 600; color: #61DAFB; }
+  .cmp-table tr:hover td { background: rgba(255,255,255,0.03); }
+
+  /* ==============================
+     OVERLAY SYSTEM
+     ============================== */
+  .overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(15, 25, 35, 0.6);
+    backdrop-filter: blur(6px);
+    z-index: 200;
+    overflow-y: auto;
+    padding: 40px 20px;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .overlay.active { display: flex; }
+
+  .overlay-content {
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 36px 40px;
+    max-width: 800px;
+    width: 100%;
+    position: relative;
+    margin: auto;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.25);
+    border: 1px solid #E0E0E4;
+  }
+
+  .overlay-wide { max-width: 960px; }
+
+  .overlay-close {
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    background: none;
+    border: none;
+    font-size: 28px;
+    color: #747480;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px;
+  }
+
+  .overlay-close:hover { color: #2E2E38; }
+
+  .overlay-badge {
+    display: inline-block;
+    background: #61DAFB;
+    color: #0F1923;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .overlay-title { font-size: 22px; font-weight: 700; color: #2E2E38; margin-bottom: 12px; }
+
+  .overlay-desc {
+    font-size: 13px;
+    color: #747480;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #E7E7EA;
+  }
+
+  .overlay-section-title { font-size: 14px; font-weight: 700; color: #2E2E38; margin: 20px 0 10px; }
+
+  .overlay-step { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #F0F0F4; font-size: 12px; line-height: 1.5; }
+  .overlay-step:last-child { border-bottom: none; }
+  .overlay-step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #E8F0FE; color: #1565C0; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .overlay-step-content { flex: 1; }
+  .overlay-step-title { font-weight: 700; color: #2E2E38; margin-bottom: 2px; }
+  .overlay-step-desc { color: #747480; font-size: 11px; }
+
+  .overlay-note {
+    margin-top: 20px;
+    padding: 12px 16px;
+    background: #E0F7FA;
+    border: 1px solid #61DAFB;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #2E2E38;
+    line-height: 1.5;
+  }
+
+  /* ==============================
+     RESPONSIVE
+     ============================== */
+  @media (max-width: 1400px) {
+    .slide { padding: 48px 48px 72px; }
+    .slide-title { font-size: 36px; }
+    .slide-subtitle { font-size: 16px; }
+  }
+
+  @media (max-width: 1024px) {
+    .slide { padding: 32px 32px 90px; }
+    .slide-scroll { padding-top: 24px; padding-bottom: 100px; }
+    .slide-title { font-size: 28px; }
+    .slide-subtitle { font-size: 14px; }
+    .week-grid { grid-template-columns: 1fr; }
+    .week-grid-3 { grid-template-columns: 1fr; }
+    .tech-grid { grid-template-columns: 1fr 1fr; }
+    .pattern-grid { grid-template-columns: 1fr; }
+    .metrics-row { grid-template-columns: 1fr 1fr; }
+    .pipeline-flow { flex-direction: column; }
+    .pipeline-arrow { transform: rotate(90deg); padding: 6px 0; }
+    .overlay-content { padding: 24px; }
+    .nav-bar { gap: 3px; overflow-x: auto; justify-content: flex-start; padding: 0 12px; }
+    .nav-btn { padding: 0 8px; font-size: 9px; flex-shrink: 0; }
+    .problem-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .slide { padding: 20px 16px 80px; }
+    .slide-title { font-size: 22px; }
+    .tech-grid { grid-template-columns: 1fr; }
+    .nav-bar { height: 48px; }
+    .nav-btn { height: 34px; font-size: 8px; }
+    .nav-arrow { width: 34px; height: 34px; font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     DECK CONTAINER
+     ============================================================ -->
+<div class="deck" id="deck">
+
+<!-- ==================== SLIDE 0: OVERVIEW ==================== -->
+<div class="slide slide-dark slide-scroll" id="slide-0">
+  <div class="slide-inner">
+    <div class="slide-badge-dark">PAPERLENS FRONTEND</div>
+    <div class="slide-title">Build a <span class="hl">React frontend</span> for PaperLens — from zero to production in 6 weeks.</div>
+    <div class="slide-subtitle">
+      A chat-first research UI that connects to the FastAPI backend. Search papers, ask research questions with streaming LLM responses, visualize agent reasoning traces, synthesize findings across papers, detect contradictions, and access persistent research memory — all in a responsive React SPA served via Nginx and Docker.
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-number">~45</div>
+        <div class="metric-label">Source Files</div>
+        <div class="metric-desc">Components, hooks, pages</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-number">6</div>
+        <div class="metric-label">Weeks</div>
+        <div class="metric-desc">Incremental delivery</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-number">8</div>
+        <div class="metric-label">API Endpoints</div>
+        <div class="metric-desc">Connected to backend</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-number">5</div>
+        <div class="metric-label">Pages</div>
+        <div class="metric-desc">Chat, Search, Synthesis, Health, 404</div>
+      </div>
+    </div>
+
+    <!-- WHY A FRONTEND -->
+    <div style="margin-top:32px;">
+      <div style="font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#61DAFB;margin-bottom:16px;">Why Build a React Frontend?</div>
+      <div class="problem-grid">
+        <div class="problem-card">
+          <div class="problem-icon">🎨</div>
+          <div class="problem-title">Full Control Over UX</div>
+          <div class="problem-desc">Gradio auto-generates UI. React lets you design exactly the experience you want — chat bubbles, streaming animations, reasoning traces, contradiction cards.</div>
+        </div>
+        <div class="problem-card">
+          <div class="problem-icon">📱</div>
+          <div class="problem-title">Responsive & Multi-Page</div>
+          <div class="problem-desc">Separate pages for Search, Chat, Synthesis, and Health. Mobile-friendly. Dark mode. Real routing — not tabs inside a single Gradio block.</div>
+        </div>
+        <div class="problem-card">
+          <div class="problem-icon">🧠</div>
+          <div class="problem-title">Learn React by Building</div>
+          <div class="problem-desc">Every React concept is introduced by building a real PaperLens feature. No toy examples — components, hooks, routing, context, and testing with purpose.</div>
+        </div>
+        <div class="problem-card">
+          <div class="problem-icon">💼</div>
+          <div class="problem-title">Portfolio-Grade Showcase</div>
+          <div class="problem-desc">A full-stack project with a polished React frontend demonstrates end-to-end engineering skills. Backend + Frontend + Docker + Nginx = production system.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KEY DECISIONS -->
+    <div style="margin-top:32px;">
+      <div style="font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#61DAFB;margin-bottom:16px;">Key Design Decisions</div>
+      <table class="cmp-table">
+        <thead><tr><th>Decision</th><th>Choice</th><th>Rationale</th></tr></thead>
+        <tbody>
+          <tr><td>Build Tool</td><td>Vite + React 19</td><td>Fast HMR, modern SPA — no SSR needed for a tool</td></tr>
+          <tr><td>Language</td><td>JavaScript (ES2022+)</td><td>Lower barrier for React beginners — no TS overhead</td></tr>
+          <tr><td>Styling</td><td>Tailwind CSS v4</td><td>Utility-first, no CSS files, rapid prototyping</td></tr>
+          <tr><td>HTTP</td><td>fetch (built-in)</td><td>Zero dependencies, teaches fundamentals</td></tr>
+          <tr><td>State</td><td>React Context</td><td>Only 2-3 global settings — Redux is overkill</td></tr>
+          <tr><td>Routing</td><td>React Router v7</td><td>Industry standard, mature, good docs</td></tr>
+          <tr><td>Testing</td><td>Vitest + RTL</td><td>Vite-native, fast, tests user behavior</td></tr>
+          <tr><td>Deployment</td><td>Nginx + Docker</td><td>Serves static build, proxies API, supports SSE</td></tr>
+          <tr><td>Location</td><td>PaperLens/frontend/</td><td>Monorepo, single Docker context, one repo</td></tr>
+          <tr><td>vs Gradio</td><td>Coexist</td><td>React = production UI, Gradio = dev/demo tool</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 1: TECH STACK ==================== -->
+<div class="slide slide-light slide-scroll" id="slide-1">
+  <div class="slide-inner">
+    <div class="slide-badge">TECH STACK</div>
+    <div class="slide-title">Modern React ecosystem — <span class="hl" style="color:#1565C0;">minimal dependencies, maximum learning</span></div>
+    <div class="slide-subtitle">Every tool is chosen for learning value. No unnecessary abstractions — you'll understand what each piece does and why.</div>
+
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#747480;margin-bottom:8px;">Core Application</div>
+    <div class="tech-grid">
+      <div class="tech-card">
+        <div class="tech-icon">⚛️</div>
+        <div class="tech-name">React 19</div>
+        <div class="tech-role">UI library — function components + hooks</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">⚡</div>
+        <div class="tech-name">Vite 6+</div>
+        <div class="tech-role">Build tool &amp; dev server with instant HMR</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">🎨</div>
+        <div class="tech-name">Tailwind CSS 4</div>
+        <div class="tech-role">Utility-first styling, CSS-first config</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">🧭</div>
+        <div class="tech-name">React Router 7</div>
+        <div class="tech-role">Client-side routing, nested layouts</div>
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#747480;margin:24px 0 8px;">Development &amp; Testing</div>
+    <div class="tech-grid">
+      <div class="tech-card">
+        <div class="tech-icon">🧪</div>
+        <div class="tech-name">Vitest</div>
+        <div class="tech-role">Vite-native test runner, ESM, fast</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">🖱️</div>
+        <div class="tech-name">Testing Library</div>
+        <div class="tech-role">Test user behavior, not implementation</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">📏</div>
+        <div class="tech-name">ESLint + Prettier</div>
+        <div class="tech-role">Linting &amp; code formatting</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">🌐</div>
+        <div class="tech-name">jsdom</div>
+        <div class="tech-role">Browser environment for unit tests</div>
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#747480;margin:24px 0 8px;">Infrastructure</div>
+    <div class="tech-grid">
+      <div class="tech-card">
+        <div class="tech-icon">🖧</div>
+        <div class="tech-name">Nginx</div>
+        <div class="tech-role">Serve static build + reverse proxy API</div>
+        <div class="tech-port">:80 → api:8585</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">🐳</div>
+        <div class="tech-name">Docker</div>
+        <div class="tech-role">Multi-stage build (Node → Nginx)</div>
+        <div class="tech-port">localhost:3000</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">📦</div>
+        <div class="tech-name">npm</div>
+        <div class="tech-role">Package manager (ships with Node.js)</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">🟢</div>
+        <div class="tech-name">Node.js 22 LTS</div>
+        <div class="tech-role">JavaScript runtime for build &amp; dev</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 2: UI LAYOUT ==================== -->
+<div class="slide slide-accent slide-scroll" id="slide-2">
+  <div class="slide-inner">
+    <div class="slide-badge-dark">UI ARCHITECTURE</div>
+    <div class="slide-title">Chat-first layout with <span class="hl">dashboard panels</span></div>
+    <div class="slide-subtitle">
+      The primary view is the chat interface. Sidebar shows recent queries and research memory. Top navigation switches between Chat, Search, Synthesis, and Health pages.
+    </div>
+
+    <!-- WIREFRAME -->
+    <div class="wireframe">
+      <div class="wf-navbar">
+        <div class="wf-nav-logo">⚛️ PaperLens</div>
+        <div class="wf-nav-links">
+          <span class="wf-nav-link active">💬 Chat</span>
+          <span class="wf-nav-link">🔍 Search</span>
+          <span class="wf-nav-link">🧬 Synthesis</span>
+          <span class="wf-nav-link">🏥 Health</span>
+          <span class="wf-nav-link">⚙️</span>
+        </div>
+      </div>
+      <div class="wf-body">
+        <div class="wf-sidebar">
+          <div class="wf-sidebar-title">Recent Queries</div>
+          <div class="wf-sidebar-item">• transformer time-series</div>
+          <div class="wf-sidebar-item">• GNN drug discovery</div>
+          <div class="wf-sidebar-item" style="color:#555;">• diffusion models</div>
+          <div class="wf-sidebar-title" style="margin-top:16px;">Research Memory</div>
+          <div class="wf-sidebar-item">📝 attention mechanisms</div>
+          <div class="wf-sidebar-item">📝 few-shot learning</div>
+          <div class="wf-sidebar-title" style="margin-top:16px;">Filters</div>
+          <div class="wf-sidebar-item">📊 Page-specific controls</div>
+        </div>
+        <div class="wf-main">
+          <div class="wf-main-label">Main Content Area</div>
+          <div class="wf-main-desc">Router Outlet renders the active page:<br>Chat · Search · Synthesis · Health · 404</div>
+        </div>
+      </div>
+      <div class="wf-statusbar">
+        <span><span class="wf-status-dot wf-dot-green"></span> Database: Healthy</span>
+        <span><span class="wf-status-dot wf-dot-green"></span> OpenSearch: Healthy</span>
+        <span><span class="wf-status-dot wf-dot-green"></span> Ollama: Online</span>
+      </div>
+    </div>
+
+    <!-- COMPONENT TREE -->
+    <div style="margin-top:32px;">
+      <div style="font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#61DAFB;margin-bottom:16px;">Component Tree</div>
+      <div class="tree">
+        <div><span class="tree-node">&lt;App /&gt;</span></div>
+        <div class="tree-indent"><span class="tree-node">&lt;SettingsProvider&gt;</span> <span class="tree-dim">— React Context for global settings</span></div>
+        <div class="tree-indent-2"><span class="tree-node">&lt;ErrorBoundary&gt;</span> <span class="tree-dim">— catches rendering crashes</span></div>
+        <div class="tree-indent-3"><span class="tree-node">&lt;Layout /&gt;</span></div>
+        <div class="tree-indent-4"><span class="tree-node">&lt;Navbar /&gt;</span> <span class="tree-dim">— &lt;Link&gt; navigation + theme toggle</span></div>
+        <div class="tree-indent-4"><span class="tree-node">&lt;Sidebar /&gt;</span> <span class="tree-dim">— recent queries + memory + filters</span></div>
+        <div class="tree-indent-4"><span class="tree-node">&lt;Outlet /&gt;</span> <span class="tree-dim">— React Router renders active page</span></div>
+        <div class="tree-indent-4" style="padding-left:100px;"><span class="tree-dim">├─</span> <span class="tree-node">&lt;ChatPage /&gt;</span> <span class="tree-dim">→ ChatPanel → ChatMessage × N → SourceCard</span></div>
+        <div class="tree-indent-4" style="padding-left:100px;"><span class="tree-dim">├─</span> <span class="tree-node">&lt;SearchPage /&gt;</span> <span class="tree-dim">→ SearchBar + SearchResults → PaperCard × N</span></div>
+        <div class="tree-indent-4" style="padding-left:100px;"><span class="tree-dim">├─</span> <span class="tree-node">&lt;SynthesisPage /&gt;</span> <span class="tree-dim">→ SynthesisForm + FindingsList + ContradictionCard</span></div>
+        <div class="tree-indent-4" style="padding-left:100px;"><span class="tree-dim">└─</span> <span class="tree-node">&lt;HealthPage /&gt;</span> <span class="tree-dim">→ HealthDashboard → ServiceStatusCard × N</span></div>
+        <div class="tree-indent-4"><span class="tree-node">&lt;StatusBar /&gt;</span> <span class="tree-dim">— live service status dots</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 3: ROADMAP ==================== -->
+<div class="slide slide-light slide-scroll" id="slide-3">
+  <div class="slide-inner">
+    <div class="slide-badge">6-WEEK ROADMAP</div>
+    <div class="slide-title">From static shell to <span style="color:#1565C0;">production Docker deployment</span></div>
+    <div class="slide-subtitle">Each week introduces new React concepts by building real PaperLens features. Click any card for the full coding order.</div>
+
+    <div class="week-grid week-grid-3">
+      <div class="week-card" onclick="openOverlay('overlay-week1')">
+        <div class="week-number">1</div>
+        <div class="week-name">React Foundations</div>
+        <div class="week-desc">Vite project, Tailwind CSS, Layout shell (Navbar, Sidebar, StatusBar), static pages, first components.</div>
+        <div><span class="tag tag-jsx">JSX</span><span class="tag tag-jsx">Components</span><span class="tag tag-jsx">Props</span></div>
+        <div class="week-stat">~12 files · No backend needed</div>
+        <div class="week-hint">click for details →</div>
+      </div>
+      <div class="week-card" onclick="openOverlay('overlay-week2')">
+        <div class="week-number">2</div>
+        <div class="week-name">API Integration</div>
+        <div class="week-desc">API client layer, live health dashboard, status bar with real data, Vite proxy, loading &amp; error states.</div>
+        <div><span class="tag tag-state">useState</span><span class="tag tag-state">useEffect</span><span class="tag tag-api">fetch</span></div>
+        <div class="week-stat">~5 files · Backend Week 1</div>
+        <div class="week-hint">click for details →</div>
+      </div>
+      <div class="week-card" onclick="openOverlay('overlay-week3')">
+        <div class="week-number">3</div>
+        <div class="week-name">Search Interface</div>
+        <div class="week-desc">Search bar, filter panel, paper cards, pagination, hybrid toggle, results list with BM25 / semantic modes.</div>
+        <div><span class="tag tag-state">Controlled Forms</span><span class="tag tag-state">Events</span><span class="tag tag-state">Lists</span></div>
+        <div class="week-stat">~8 files · Backend Weeks 3-4</div>
+        <div class="week-hint">click for details →</div>
+      </div>
+      <div class="week-card" onclick="openOverlay('overlay-week4')">
+        <div class="week-number">4</div>
+        <div class="week-name">Chat &amp; Streaming</div>
+        <div class="week-desc">Chat interface with SSE streaming, auto-scroll, source citations, useChat hook with useReducer.</div>
+        <div><span class="tag tag-hooks">useRef</span><span class="tag tag-hooks">useReducer</span><span class="tag tag-hooks">Custom Hooks</span></div>
+        <div class="week-stat">~7 files · Backend Week 5</div>
+        <div class="week-hint">click for details →</div>
+      </div>
+      <div class="week-card" onclick="openOverlay('overlay-week5')">
+        <div class="week-number">5</div>
+        <div class="week-name">Routing &amp; Agent Mode</div>
+        <div class="week-desc">React Router, Context API, agent reasoning trace, synthesis page, contradiction cards, memory sidebar.</div>
+        <div><span class="tag tag-routing">Router</span><span class="tag tag-routing">Context</span><span class="tag tag-routing">useContext</span></div>
+        <div class="week-stat">~12 files · Backend Weeks 7-8</div>
+        <div class="week-hint">click for details →</div>
+      </div>
+      <div class="week-card" onclick="openOverlay('overlay-week6')">
+        <div class="week-number">6</div>
+        <div class="week-name">Polish &amp; Deploy</div>
+        <div class="week-desc">Error boundaries, dark/light theme, responsive design, testing with Vitest + RTL, Docker + Nginx.</div>
+        <div><span class="tag tag-deploy">Docker</span><span class="tag tag-deploy">Testing</span><span class="tag tag-deploy">Nginx</span></div>
+        <div class="week-stat">~12 files · All backend services</div>
+        <div class="week-hint">click for details →</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 4: DATA FLOW ==================== -->
+<div class="slide slide-light slide-scroll" id="slide-4">
+  <div class="slide-inner">
+    <div class="slide-badge-outline">DATA FLOW</div>
+    <div class="slide-title">How the frontend talks to the <span style="color:#1565C0;">FastAPI backend</span></div>
+    <div class="slide-subtitle">Every API call flows through a centralized client. Nginx proxies in production; Vite proxy handles development. SSE streaming for real-time LLM responses.</div>
+
+    <div class="pipeline-flow">
+      <div class="pipeline-stage">
+        <div class="pipeline-stage-label">React Component</div>
+        <div class="pipeline-stage-desc">User clicks search, types query, or sends chat message. Component calls API function.</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage">
+        <div class="pipeline-stage-label">API Layer</div>
+        <div class="pipeline-stage-desc">api/client.js wraps fetch(). Sets headers, handles errors. Feature-specific files (search.js, chat.js).</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage">
+        <div class="pipeline-stage-label">Proxy</div>
+        <div class="pipeline-stage-desc">Dev: Vite proxy (:3000 → :8585). Prod: Nginx proxy_pass to api:8585. No CORS issues.</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage">
+        <div class="pipeline-stage-label">FastAPI Backend</div>
+        <div class="pipeline-stage-desc">Receives request, processes through services, returns JSON or SSE stream.</div>
+      </div>
+      <div class="pipeline-arrow">→</div>
+      <div class="pipeline-stage">
+        <div class="pipeline-stage-label">State Update</div>
+        <div class="pipeline-stage-desc">useState / useReducer updates state. React re-renders UI automatically. UI = f(state).</div>
+      </div>
+    </div>
+
+    <!-- API ENDPOINT MAP -->
+    <div style="margin-top:32px;">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#747480;margin-bottom:12px;">Backend Endpoints Consumed</div>
+      <table class="concept-table">
+        <thead><tr><th>Endpoint</th><th>Method</th><th>Frontend Page</th><th>API File</th><th>Backend Week</th></tr></thead>
+        <tbody>
+          <tr><td>/api/v1/health</td><td>GET</td><td>Health + StatusBar</td><td>api/health.js</td><td>1</td></tr>
+          <tr><td>/api/v1/search</td><td>POST</td><td>Search (BM25)</td><td>api/search.js</td><td>3</td></tr>
+          <tr><td>/api/v1/hybrid-search</td><td>POST</td><td>Search (Hybrid)</td><td>api/search.js</td><td>4</td></tr>
+          <tr><td>/api/v1/ask</td><td>POST</td><td>Chat (non-streaming)</td><td>api/chat.js</td><td>5</td></tr>
+          <tr><td>/api/v1/stream</td><td>POST</td><td>Chat (SSE streaming)</td><td>api/chat.js</td><td>5</td></tr>
+          <tr><td>/api/v1/ask-agent</td><td>POST</td><td>Chat (agent mode)</td><td>api/agent.js</td><td>7</td></tr>
+          <tr><td>/api/v1/synthesize</td><td>POST</td><td>Synthesis</td><td>api/synthesis.js</td><td>8</td></tr>
+          <tr><td>/api/v1/memory</td><td>GET</td><td>Memory Sidebar</td><td>api/memory.js</td><td>8</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- STREAMING ARCHITECTURE -->
+    <div style="margin-top:32px;">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#747480;margin-bottom:12px;">SSE Streaming Pattern (Chat)</div>
+      <div class="pipeline-flow">
+        <div class="pipeline-stage" style="background:#E8F0FE;">
+          <div class="pipeline-stage-label">User Query</div>
+          <div class="pipeline-stage-desc">ChatInput sends query via streamQuestion(). AbortController for cleanup.</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-stage" style="background:#F3E5F5;">
+          <div class="pipeline-stage-label">POST /stream</div>
+          <div class="pipeline-stage-desc">fetch() with ReadableStream. Parses "data: {...}" SSE format line by line.</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-stage" style="background:#E6F4EA;">
+          <div class="pipeline-stage-label">Callbacks</div>
+          <div class="pipeline-stage-desc">onToken → APPEND_TOKEN dispatch. onSource → ADD_SOURCE. onComplete → finish.</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-stage" style="background:#FFF3E0;">
+          <div class="pipeline-stage-label">useReducer</div>
+          <div class="pipeline-stage-desc">chatReducer processes actions. State updates trigger re-render. Message grows token by token.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 5: ARCHITECTURE LAYERS ==================== -->
+<div class="slide slide-light slide-scroll" id="slide-5">
+  <div class="slide-inner">
+    <div class="slide-badge-outline">FRONTEND LAYERS</div>
+    <div class="slide-title">Clean separation: <span style="color:#1565C0;">Pages → Components → Hooks → API</span></div>
+    <div class="slide-subtitle">Each layer has a single responsibility. Pages orchestrate state. Components render UI. Hooks encapsulate logic. API handles HTTP.</div>
+
+    <div class="arch-stack">
+      <div class="arch-layer arch-pages">
+        <div class="arch-label">Pages (Route-Level Orchestrators)</div>
+        <div class="arch-row">
+          <div class="arch-box"><div class="arch-box-name">ChatPage</div><div class="arch-box-desc">useChat() hook, settings from Context, agent mode toggle</div></div>
+          <div class="arch-box"><div class="arch-box-name">SearchPage</div><div class="arch-box-desc">Query state, filters, pagination, search/hybrid-search calls</div></div>
+          <div class="arch-box"><div class="arch-box-name">SynthesisPage</div><div class="arch-box-desc">Multi-query form, findings list, contradiction cards</div></div>
+          <div class="arch-box"><div class="arch-box-name">HealthPage</div><div class="arch-box-desc">useState + useEffect for health data, retry logic</div></div>
+        </div>
+      </div>
+
+      <div class="arch-connector"><div class="arch-connector-line"></div></div>
+
+      <div class="arch-layer arch-components">
+        <div class="arch-label">Components (Presentational UI)</div>
+        <div class="arch-row">
+          <div class="arch-box"><div class="arch-box-name">layout/</div><div class="arch-box-desc">Navbar, Sidebar, Layout, StatusBar</div></div>
+          <div class="arch-box"><div class="arch-box-name">chat/</div><div class="arch-box-desc">ChatPanel, ChatInput, ChatMessage, SourceCard</div></div>
+          <div class="arch-box"><div class="arch-box-name">search/</div><div class="arch-box-desc">SearchBar, FilterPanel, PaperCard, Pagination</div></div>
+          <div class="arch-box"><div class="arch-box-name">common/</div><div class="arch-box-desc">LoadingSpinner, ErrorMessage, Badge, ErrorBoundary</div></div>
+        </div>
+      </div>
+
+      <div class="arch-connector"><div class="arch-connector-line"></div></div>
+
+      <div class="arch-layer arch-hooks">
+        <div class="arch-label">Hooks &amp; Context (Stateful Logic)</div>
+        <div class="arch-row">
+          <div class="arch-box"><div class="arch-box-name">useChat()</div><div class="arch-box-desc">useReducer for messages, streaming state, send/clear actions</div></div>
+          <div class="arch-box"><div class="arch-box-name">useLocalStorage()</div><div class="arch-box-desc">Persist settings to localStorage, survive page refresh</div></div>
+          <div class="arch-box"><div class="arch-box-name">SettingsContext</div><div class="arch-box-desc">Global: model, topK, useHybrid, useAgent, theme</div></div>
+        </div>
+      </div>
+
+      <div class="arch-connector"><div class="arch-connector-line"></div></div>
+
+      <div class="arch-layer arch-api">
+        <div class="arch-label">API Client Layer (HTTP)</div>
+        <div class="arch-row">
+          <div class="arch-box"><div class="arch-box-name">client.js</div><div class="arch-box-desc">apiGet(), apiPost() — base URL, headers, error handling</div></div>
+          <div class="arch-box"><div class="arch-box-name">health.js</div><div class="arch-box-desc">fetchHealth()</div></div>
+          <div class="arch-box"><div class="arch-box-name">search.js</div><div class="arch-box-desc">searchPapers(), hybridSearchPapers()</div></div>
+          <div class="arch-box"><div class="arch-box-name">chat.js</div><div class="arch-box-desc">askQuestion(), streamQuestion()</div></div>
+          <div class="arch-box"><div class="arch-box-name">agent.js / synthesis.js / memory.js</div><div class="arch-box-desc">askAgent(), synthesizePapers(), fetchMemories()</div></div>
+        </div>
+      </div>
+
+      <div class="arch-connector"><div class="arch-connector-line"></div></div>
+
+      <div class="arch-layer arch-infra">
+        <div class="arch-label">Infrastructure</div>
+        <div class="arch-row">
+          <div class="arch-box"><div class="arch-box-name">Vite Dev Server</div><div class="arch-box-desc">Port 3000, proxy /api → localhost:8585</div></div>
+          <div class="arch-box"><div class="arch-box-name">Nginx (Production)</div><div class="arch-box-desc">Serve dist/, proxy /api → api:8585, SPA fallback</div></div>
+          <div class="arch-box"><div class="arch-box-name">Docker Multi-Stage</div><div class="arch-box-desc">Stage 1: npm ci + build. Stage 2: Nginx Alpine</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 6: REACT CONCEPTS ==================== -->
+<div class="slide slide-accent slide-scroll" id="slide-6">
+  <div class="slide-inner">
+    <div class="slide-badge-dark">LEARNING PATH</div>
+    <div class="slide-title">React concepts — introduced <span class="hl">exactly when you need them</span></div>
+    <div class="slide-subtitle">
+      No upfront theory dump. Each concept is introduced by building a real feature. By Week 6 you've used every major React pattern.
+    </div>
+
+    <table class="cmp-table">
+      <thead><tr><th>Week</th><th>Concept</th><th>Syntax</th><th>Learned By Building</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>JSX &amp; Components</td><td>&lt;div className="..."&gt;</td><td>Navbar, Sidebar, Badge</td></tr>
+        <tr><td>1</td><td>Props &amp; Children</td><td>function Card({ title }) { }</td><td>Layout shell composition</td></tr>
+        <tr><td>1</td><td>List Rendering</td><td>{items.map(x =&gt; &lt;Item key={x.id} /&gt;)}</td><td>Navigation links</td></tr>
+        <tr><td>2</td><td>useState</td><td>const [val, setVal] = useState(init)</td><td>Health dashboard state</td></tr>
+        <tr><td>2</td><td>useEffect</td><td>useEffect(() =&gt; { fetch... }, [])</td><td>Fetching health on mount</td></tr>
+        <tr><td>2</td><td>Conditional Rendering</td><td>{isLoading ? &lt;Spinner /&gt; : &lt;Data /&gt;}</td><td>Loading / error / data states</td></tr>
+        <tr><td>3</td><td>Controlled Inputs</td><td>&lt;input value={state} onChange={...} /&gt;</td><td>Search bar</td></tr>
+        <tr><td>3</td><td>Form Handling</td><td>e.preventDefault() + onSubmit</td><td>Search form submission</td></tr>
+        <tr><td>3</td><td>Lifting State Up</td><td>State in parent, passed as props</td><td>SearchPage ↔ SearchBar ↔ Results</td></tr>
+        <tr><td>4</td><td>useRef</td><td>const ref = useRef(null)</td><td>Auto-scroll chat to bottom</td></tr>
+        <tr><td>4</td><td>useReducer</td><td>const [state, dispatch] = useReducer(fn, init)</td><td>Chat message history</td></tr>
+        <tr><td>4</td><td>Custom Hooks</td><td>function useChat() { ... }</td><td>Chat state management</td></tr>
+        <tr><td>4</td><td>Cleanup Functions</td><td>return () =&gt; controller.abort()</td><td>Abort SSE stream on unmount</td></tr>
+        <tr><td>5</td><td>React Router</td><td>createBrowserRouter([...])</td><td>Page navigation</td></tr>
+        <tr><td>5</td><td>&lt;Link&gt; &amp; &lt;Outlet&gt;</td><td>&lt;Link to="/search"&gt;</td><td>Navbar links, nested layout</td></tr>
+        <tr><td>5</td><td>Context + useContext</td><td>createContext() + Provider</td><td>Global settings (model, theme)</td></tr>
+        <tr><td>6</td><td>Error Boundaries</td><td>class EB extends Component</td><td>Catch rendering crashes</td></tr>
+        <tr><td>6</td><td>React.lazy + Suspense</td><td>lazy(() =&gt; import("./Page"))</td><td>Code-split page bundles</td></tr>
+        <tr><td>6</td><td>Testing (RTL)</td><td>render() + screen.getByText()</td><td>Verify component behavior</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 7: DESIGN PRINCIPLES ==================== -->
+<div class="slide slide-light slide-scroll" id="slide-7">
+  <div class="slide-inner">
+    <div class="slide-badge">PRINCIPLES</div>
+    <div class="slide-title">Eight rules for building <span style="color:#1565C0;">well-structured React apps</span></div>
+    <div class="slide-subtitle">These principles guide every decision in the plan — from component design to testing strategy.</div>
+
+    <div class="pattern-grid">
+      <div class="pattern-card">
+        <div class="pattern-name">1. Learn Fundamentals First</div>
+        <div class="pattern-where">Entire Plan</div>
+        <div class="pattern-why">No shortcuts. Understand useState before useReducer. Props before Context. Each concept builds on the last.</div>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-name">2. Build Real Features</div>
+        <div class="pattern-where">Every Week</div>
+        <div class="pattern-why">Every concept is learned by building a real PaperLens feature, not toy counter apps or todo lists.</div>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-name">3. Components Are Functions</div>
+        <div class="pattern-where">All Components</div>
+        <div class="pattern-why">No class components (except ErrorBoundary). Functions + hooks = modern React. Simple, composable, testable.</div>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-name">4. Composition Over Inheritance</div>
+        <div class="pattern-where">Layout, Pages</div>
+        <div class="pattern-why">Build complex UIs by nesting simple components. Pass children. No extends or class hierarchies.</div>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-name">5. Data Flows Down</div>
+        <div class="pattern-where">Props, Context</div>
+        <div class="pattern-why">Parent → child via props. If siblings need the same data, lift state up to the nearest common parent.</div>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-name">6. UI = f(state)</div>
+        <div class="pattern-where">Core Mental Model</div>
+        <div class="pattern-why">The UI is always a pure function of the current state. Change state → React re-renders. Never manipulate DOM directly.</div>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-name">7. Colocation</div>
+        <div class="pattern-where">State Management</div>
+        <div class="pattern-why">Keep state as close to where it's used as possible. Don't put everything in Context. Local state is fine.</div>
+      </div>
+      <div class="pattern-card">
+        <div class="pattern-name">8. Test Behavior, Not Implementation</div>
+        <div class="pattern-where">Testing Strategy</div>
+        <div class="pattern-why">Test what the user sees and does. screen.getByText(), userEvent.click(). Never test internal state variables.</div>
+      </div>
+    </div>
+
+    <!-- FRONTEND vs GRADIO -->
+    <div style="margin-top:32px;">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#747480;margin-bottom:12px;">React Frontend vs Gradio — Coexistence</div>
+      <table class="concept-table">
+        <thead><tr><th>Aspect</th><th>Gradio UI</th><th>React Frontend</th></tr></thead>
+        <tbody>
+          <tr><td>Purpose</td><td>Quick dev/demo interface</td><td>Production user interface</td></tr>
+          <tr><td>Port</td><td>7860</td><td>3000 (dev) / 80 (Docker)</td></tr>
+          <tr><td>Features</td><td>Chat + model selector</td><td>Search, Chat, Synthesis, Memory, Health</td></tr>
+          <tr><td>When to use</td><td>Backend testing, quick demos</td><td>User-facing, portfolio showcase</td></tr>
+          <tr><td>Maintenance</td><td>Minimal (auto-generated)</td><td>Full ownership</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SLIDE 8: FILE INVENTORY ==================== -->
+<div class="slide slide-light slide-scroll" id="slide-8">
+  <div class="slide-inner">
+    <div class="slide-badge-outline">FILE INVENTORY</div>
+    <div class="slide-title">~45 files across <span style="color:#1565C0;">6 weeks</span></div>
+    <div class="slide-subtitle">Every file, its purpose, and the week it's created. Components evolve — files marked with → are updated in later weeks.</div>
+
+    <table class="file-table">
+      <thead><tr><th>File Path</th><th>Purpose</th><th>Week</th></tr></thead>
+      <tbody>
+        <tr><td colspan="3" style="background:#E8F0FE;font-weight:700;color:#1565C0;font-family:inherit;">Config &amp; Entry</td></tr>
+        <tr><td>.env.example</td><td>VITE_API_URL template</td><td>1</td></tr>
+        <tr><td>vite.config.js</td><td>Plugins + proxy + test config</td><td>1→2→6</td></tr>
+        <tr><td>src/main.jsx</td><td>React entry point (createRoot)</td><td>1</td></tr>
+        <tr><td>src/App.jsx</td><td>Root component → Router</td><td>1→3→5</td></tr>
+        <tr><td>src/utils/constants.js</td><td>API_BASE_URL, NAV_LINKS</td><td>1</td></tr>
+        <tr><td>src/styles/index.css</td><td>Tailwind import</td><td>1</td></tr>
+
+        <tr><td colspan="3" style="background:#F3E5F5;font-weight:700;color:#6A1B9A;font-family:inherit;">Components — Common</td></tr>
+        <tr><td>common/LoadingSpinner.jsx</td><td>Animated spinner with size prop</td><td>1</td></tr>
+        <tr><td>common/ErrorMessage.jsx</td><td>Error alert with retry button</td><td>1</td></tr>
+        <tr><td>common/Badge.jsx</td><td>Status pill (success/warning/error/info)</td><td>1</td></tr>
+        <tr><td>common/ErrorBoundary.jsx</td><td>Catch rendering crashes (class component)</td><td>6</td></tr>
+
+        <tr><td colspan="3" style="background:#F3E5F5;font-weight:700;color:#6A1B9A;font-family:inherit;">Components — Layout</td></tr>
+        <tr><td>layout/Navbar.jsx</td><td>Top nav with links → &lt;Link&gt;</td><td>1→5</td></tr>
+        <tr><td>layout/Sidebar.jsx</td><td>Left sidebar, children slot</td><td>1</td></tr>
+        <tr><td>layout/StatusBar.jsx</td><td>Bottom bar → live health dots</td><td>1→2</td></tr>
+        <tr><td>layout/Layout.jsx</td><td>Shell composition → Outlet</td><td>1→5</td></tr>
+
+        <tr><td colspan="3" style="background:#E6F4EA;font-weight:700;color:#2E7D32;font-family:inherit;">Components — Features</td></tr>
+        <tr><td>health/ServiceStatusCard.jsx</td><td>Single service status card</td><td>2</td></tr>
+        <tr><td>health/HealthDashboard.jsx</td><td>Grid of status cards</td><td>2</td></tr>
+        <tr><td>search/SearchBar.jsx</td><td>Controlled search input</td><td>3</td></tr>
+        <tr><td>search/FilterPanel.jsx</td><td>Size, fields, year, hybrid toggle</td><td>3</td></tr>
+        <tr><td>search/PaperCard.jsx</td><td>Paper result card with expand</td><td>3</td></tr>
+        <tr><td>search/SearchResults.jsx</td><td>Results list with mode badge</td><td>3</td></tr>
+        <tr><td>search/Pagination.jsx</td><td>Prev/Next page controls</td><td>3</td></tr>
+        <tr><td>chat/ChatPanel.jsx</td><td>Message list + auto-scroll</td><td>4</td></tr>
+        <tr><td>chat/ChatInput.jsx</td><td>Textarea + Enter to send</td><td>4</td></tr>
+        <tr><td>chat/ChatMessage.jsx</td><td>User/assistant bubble + sources</td><td>4</td></tr>
+        <tr><td>chat/SourceCard.jsx</td><td>Citation link to S2</td><td>4</td></tr>
+        <tr><td>agent/ReasoningTrace.jsx</td><td>LangGraph step timeline</td><td>5</td></tr>
+        <tr><td>synthesis/SynthesisForm.jsx</td><td>Dynamic multi-query input</td><td>5</td></tr>
+        <tr><td>synthesis/ContradictionCard.jsx</td><td>Paper A vs Paper B conflict</td><td>5</td></tr>
+        <tr><td>synthesis/FindingsList.jsx</td><td>Key findings + confidence</td><td>5</td></tr>
+        <tr><td>memory/MemoryCard.jsx</td><td>Past research session card</td><td>5</td></tr>
+        <tr><td>memory/MemorySidebar.jsx</td><td>Related research panel</td><td>5</td></tr>
+
+        <tr><td colspan="3" style="background:#FFF3E0;font-weight:700;color:#E65100;font-family:inherit;">Hooks, Context, API</td></tr>
+        <tr><td>hooks/useChat.js</td><td>useReducer chat state machine</td><td>4</td></tr>
+        <tr><td>hooks/useLocalStorage.js</td><td>Persist state to localStorage</td><td>5</td></tr>
+        <tr><td>context/SettingsContext.jsx</td><td>Global settings provider</td><td>5</td></tr>
+        <tr><td>api/client.js</td><td>apiGet() / apiPost() base</td><td>2</td></tr>
+        <tr><td>api/health.js</td><td>fetchHealth()</td><td>2</td></tr>
+        <tr><td>api/search.js</td><td>searchPapers(), hybridSearchPapers()</td><td>3</td></tr>
+        <tr><td>api/chat.js</td><td>askQuestion(), streamQuestion()</td><td>4</td></tr>
+        <tr><td>api/agent.js</td><td>askAgent()</td><td>5</td></tr>
+        <tr><td>api/synthesis.js</td><td>synthesizePapers()</td><td>5</td></tr>
+        <tr><td>api/memory.js</td><td>fetchMemories()</td><td>5</td></tr>
+
+        <tr><td colspan="3" style="background:#ECEFF1;font-weight:700;color:#37474F;font-family:inherit;">Pages &amp; Infrastructure</td></tr>
+        <tr><td>pages/HomePage.jsx</td><td>Welcome + quick-action cards</td><td>1</td></tr>
+        <tr><td>pages/HealthPage.jsx</td><td>Static → live dashboard</td><td>1→2</td></tr>
+        <tr><td>pages/SearchPage.jsx</td><td>Search orchestrator</td><td>3</td></tr>
+        <tr><td>pages/ChatPage.jsx</td><td>Chat + agent mode</td><td>4→5</td></tr>
+        <tr><td>pages/SynthesisPage.jsx</td><td>Multi-paper synthesis</td><td>5</td></tr>
+        <tr><td>pages/NotFoundPage.jsx</td><td>404 with link home</td><td>5</td></tr>
+        <tr><td>Dockerfile</td><td>Node build → Nginx serve</td><td>6</td></tr>
+        <tr><td>nginx.conf</td><td>SPA fallback + API proxy</td><td>6</td></tr>
+        <tr><td>.dockerignore</td><td>Exclude node_modules, tests</td><td>6</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div><!-- end .deck -->
+
+<!-- ============================================================
+     WEEK OVERLAYS (Detail Panels)
+     ============================================================ -->
+
+<!-- WEEK 1 OVERLAY -->
+<div class="overlay" id="overlay-week1">
+  <div class="overlay-content overlay-wide">
+    <button class="overlay-close" onclick="closeOverlay('overlay-week1')">&times;</button>
+    <div class="overlay-badge">WEEK 1</div>
+    <div class="overlay-title">React Foundations &amp; Project Shell</div>
+    <div class="overlay-desc">Create the Vite project, install Tailwind CSS, build the complete layout shell with Navbar, Sidebar, StatusBar, and static placeholder pages. Learn JSX, components, props, and composition. No API calls — pure UI structure.</div>
+    <div class="overlay-section-title">Coding Order (17 steps)</div>
+    <div class="overlay-step"><div class="overlay-step-num">1</div><div class="overlay-step-content"><div class="overlay-step-title">Create Vite project</div><div class="overlay-step-desc">npm create vite@latest frontend -- --template react. Verify with npm run dev.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">2</div><div class="overlay-step-content"><div class="overlay-step-title">Install Tailwind CSS</div><div class="overlay-step-desc">npm install tailwindcss @tailwindcss/vite. Add plugin to vite.config.js. Replace index.css with @import "tailwindcss".</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">3</div><div class="overlay-step-content"><div class="overlay-step-title">Create folder structure</div><div class="overlay-step-desc">api/, components/{layout,health,search,chat,agent,synthesis,memory,common}, context/, hooks/, pages/, utils/, styles/</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">4</div><div class="overlay-step-content"><div class="overlay-step-title">utils/constants.js</div><div class="overlay-step-desc">API_BASE_URL (from import.meta.env.VITE_API_URL), APP_NAME, NAV_LINKS array.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">5</div><div class="overlay-step-content"><div class="overlay-step-title">.env.example</div><div class="overlay-step-desc">VITE_API_URL=http://localhost:8585. Copy to .env for local dev.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">6</div><div class="overlay-step-content"><div class="overlay-step-title">common/LoadingSpinner.jsx</div><div class="overlay-step-desc">First component! Spinning SVG with size prop. Learn JSX, default props, export default.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">7</div><div class="overlay-step-content"><div class="overlay-step-title">common/ErrorMessage.jsx</div><div class="overlay-step-desc">Red alert box with message prop + optional onRetry. Learn event handler references.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">8</div><div class="overlay-step-content"><div class="overlay-step-title">common/Badge.jsx</div><div class="overlay-step-desc">Status pill with variant prop mapping to Tailwind colors. Learn conditional class mapping.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">9</div><div class="overlay-step-content"><div class="overlay-step-title">layout/Navbar.jsx</div><div class="overlay-step-desc">Dark top bar with logo + NAV_LINKS.map(). Learn list rendering with keys.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">10</div><div class="overlay-step-content"><div class="overlay-step-title">layout/Sidebar.jsx</div><div class="overlay-step-desc">240px left sidebar with children prop for page-specific content injection.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">11</div><div class="overlay-step-content"><div class="overlay-step-title">layout/StatusBar.jsx</div><div class="overlay-step-desc">Thin bottom bar with gray "Unknown" status dots. Made live in Week 2.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">12</div><div class="overlay-step-content"><div class="overlay-step-title">layout/Layout.jsx</div><div class="overlay-step-desc">Compose Navbar + Sidebar + children + StatusBar. Flexbox via Tailwind. Learn composition.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">13</div><div class="overlay-step-content"><div class="overlay-step-title">pages/HomePage.jsx</div><div class="overlay-step-desc">Welcome message + quick-action cards (Search, Chat, Synthesize). First page component.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">14</div><div class="overlay-step-content"><div class="overlay-step-title">pages/HealthPage.jsx (static)</div><div class="overlay-step-desc">Three service cards showing "Checking..." — becomes dynamic in Week 2.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">15</div><div class="overlay-step-content"><div class="overlay-step-title">App.jsx</div><div class="overlay-step-desc">Import Layout + HomePage. Render &lt;Layout&gt;&lt;HomePage /&gt;&lt;/Layout&gt;.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">16</div><div class="overlay-step-content"><div class="overlay-step-title">main.jsx</div><div class="overlay-step-desc">createRoot + StrictMode + import Tailwind CSS. React entry point.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">17</div><div class="overlay-step-content"><div class="overlay-step-title">Verify</div><div class="overlay-step-desc">npm run dev → see Navbar (dark), Sidebar (light), HomePage content, StatusBar.</div></div></div>
+    <div class="overlay-note"><strong>React concepts learned:</strong> JSX, Components, Props, Children, Fragments, List rendering with keys, className, import/export, composition over inheritance.</div>
+  </div>
+</div>
+
+<!-- WEEK 2 OVERLAY -->
+<div class="overlay" id="overlay-week2">
+  <div class="overlay-content overlay-wide">
+    <button class="overlay-close" onclick="closeOverlay('overlay-week2')">&times;</button>
+    <div class="overlay-badge">WEEK 2</div>
+    <div class="overlay-title">API Integration &amp; Health Dashboard</div>
+    <div class="overlay-desc">Build the API client layer with centralized fetch(). Make the health dashboard live. Learn useState + useEffect for data fetching. Handle loading, error, and success states.</div>
+    <div class="overlay-section-title">Coding Order (8 steps)</div>
+    <div class="overlay-step"><div class="overlay-step-num">1</div><div class="overlay-step-content"><div class="overlay-step-title">api/client.js</div><div class="overlay-step-desc">apiGet(endpoint) and apiPost(endpoint, body). Base URL from env. Error handling with response.ok check.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">2</div><div class="overlay-step-content"><div class="overlay-step-title">api/health.js</div><div class="overlay-step-desc">fetchHealth() wrapper. Thin layer keeps endpoint details out of components.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">3</div><div class="overlay-step-content"><div class="overlay-step-title">health/ServiceStatusCard.jsx</div><div class="overlay-step-desc">name, status, message props. Colored dot + Badge component. White card with shadow.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">4</div><div class="overlay-step-content"><div class="overlay-step-title">health/HealthDashboard.jsx</div><div class="overlay-step-desc">Conditional rendering: if loading → spinner, if error → ErrorMessage, if data → map ServiceStatusCards.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">5</div><div class="overlay-step-content"><div class="overlay-step-title">pages/HealthPage.jsx (rewrite)</div><div class="overlay-step-desc">useState for healthData/isLoading/error. useEffect to fetch on mount. handleRetry function.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">6</div><div class="overlay-step-content"><div class="overlay-step-title">layout/StatusBar.jsx (update)</div><div class="overlay-step-desc">Accept live services prop. Show colored dots from real health data.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">7</div><div class="overlay-step-content"><div class="overlay-step-title">App.jsx (update)</div><div class="overlay-step-desc">Lift health state up to App. Pass to both Layout (StatusBar) and HealthPage. Learn prop drilling.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">8</div><div class="overlay-step-content"><div class="overlay-step-title">vite.config.js (update)</div><div class="overlay-step-desc">Add server.proxy: "/api" → "http://localhost:8585". Eliminates CORS in development.</div></div></div>
+    <div class="overlay-note"><strong>Key pattern:</strong> The useState + useEffect + conditional rendering pattern for async data is the #1 most used pattern in React. Master it here — you'll use it in every page.</div>
+  </div>
+</div>
+
+<!-- WEEK 3 OVERLAY -->
+<div class="overlay" id="overlay-week3">
+  <div class="overlay-content overlay-wide">
+    <button class="overlay-close" onclick="closeOverlay('overlay-week3')">&times;</button>
+    <div class="overlay-badge">WEEK 3</div>
+    <div class="overlay-title">Search Interface</div>
+    <div class="overlay-desc">Build the full search page: controlled search bar, filter panel in sidebar, paper result cards with expand/collapse, pagination, and BM25/hybrid toggle. Learn controlled components and form handling.</div>
+    <div class="overlay-section-title">Coding Order (9 steps)</div>
+    <div class="overlay-step"><div class="overlay-step-num">1</div><div class="overlay-step-content"><div class="overlay-step-title">api/search.js</div><div class="overlay-step-desc">searchPapers(params) → POST /search. hybridSearchPapers(params) → POST /hybrid-search.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">2</div><div class="overlay-step-content"><div class="overlay-step-title">search/SearchBar.jsx</div><div class="overlay-step-desc">Controlled input: value={query} + onChange. Form with e.preventDefault(). Disable while loading.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">3</div><div class="overlay-step-content"><div class="overlay-step-title">search/FilterPanel.jsx</div><div class="overlay-step-desc">Size dropdown, fields_of_study checkboxes, min_citations input, year_range, hybrid toggle.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">4</div><div class="overlay-step-content"><div class="overlay-step-title">search/PaperCard.jsx</div><div class="overlay-step-desc">Title → S2 link, authors (first 3 + "N more"), abstract truncation with local useState toggle.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">5</div><div class="overlay-step-content"><div class="overlay-step-title">search/SearchResults.jsx</div><div class="overlay-step-desc">"X results for 'query'" header + search mode badge. Map PaperCards. Empty/loading/error states.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">6</div><div class="overlay-step-content"><div class="overlay-step-title">search/Pagination.jsx</div><div class="overlay-step-desc">Previous/Next buttons. Math.ceil(total / pageSize) for total pages. Disable at boundaries.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">7</div><div class="overlay-step-content"><div class="overlay-step-title">pages/SearchPage.jsx</div><div class="overlay-step-desc">Orchestrator: holds query, filters, results, isLoading, error, currentPage. Coordinates children.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">8</div><div class="overlay-step-content"><div class="overlay-step-title">App.jsx (update)</div><div class="overlay-step-desc">Add state-based page switcher. Temporary — replaced by React Router in Week 5.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">9</div><div class="overlay-step-content"><div class="overlay-step-title">Sidebar filter injection</div><div class="overlay-step-desc">Pass FilterPanel as sidebarContent prop to Layout when on SearchPage.</div></div></div>
+    <div class="overlay-note"><strong>Pattern learned:</strong> Smart (container) vs Presentational components. SearchPage manages state + logic. SearchBar, PaperCard etc. receive data via props and render UI. This separation makes components reusable and testable.</div>
+  </div>
+</div>
+
+<!-- WEEK 4 OVERLAY -->
+<div class="overlay" id="overlay-week4">
+  <div class="overlay-content overlay-wide">
+    <button class="overlay-close" onclick="closeOverlay('overlay-week4')">&times;</button>
+    <div class="overlay-badge">WEEK 4</div>
+    <div class="overlay-title">Chat Interface &amp; SSE Streaming</div>
+    <div class="overlay-desc">Build the chat interface with real-time streaming responses. Use fetch() + ReadableStream for SSE (POST not supported by EventSource). Custom useChat hook with useReducer for message state management.</div>
+    <div class="overlay-section-title">Coding Order (8 steps)</div>
+    <div class="overlay-step"><div class="overlay-step-num">1</div><div class="overlay-step-content"><div class="overlay-step-title">api/chat.js</div><div class="overlay-step-desc">askQuestion() for non-streaming. streamQuestion(params, { onToken, onSource, onComplete, onError }) with AbortController for cleanup.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">2</div><div class="overlay-step-content"><div class="overlay-step-title">hooks/useChat.js</div><div class="overlay-step-desc">chatReducer with ADD_USER_MESSAGE, ADD_ASSISTANT_MESSAGE, APPEND_TOKEN, ADD_SOURCE, COMPLETE_STREAM, SET_ERROR, CLEAR_MESSAGES.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">3</div><div class="overlay-step-content"><div class="overlay-step-title">chat/ChatMessage.jsx</div><div class="overlay-step-desc">User = right/blue, Assistant = left/gray. Sources below. Blinking cursor during stream.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">4</div><div class="overlay-step-content"><div class="overlay-step-title">chat/SourceCard.jsx</div><div class="overlay-step-desc">Title linked to semanticscholar.org/paper/{id}. Year, venue, chunk preview, relevance score.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">5</div><div class="overlay-step-content"><div class="overlay-step-title">chat/ChatInput.jsx</div><div class="overlay-step-desc">Textarea. Enter to send, Shift+Enter for newline. Disabled while streaming. Clear after send.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">6</div><div class="overlay-step-content"><div class="overlay-step-title">chat/ChatPanel.jsx</div><div class="overlay-step-desc">Message list with useRef auto-scroll. messagesEndRef.current.scrollIntoView(). "Clear chat" header button.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">7</div><div class="overlay-step-content"><div class="overlay-step-title">pages/ChatPage.jsx</div><div class="overlay-step-desc">useChat() hook provides state + actions. Local settings: model selector, top_k slider.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">8</div><div class="overlay-step-content"><div class="overlay-step-title">App.jsx (update)</div><div class="overlay-step-desc">Add ChatPage to page switcher. Make it the default view (chat-first app).</div></div></div>
+    <div class="overlay-note"><strong>Why useReducer?</strong> Chat state has many interrelated pieces (messages, streaming flag, errors). Multiple actions update state in predictable patterns. The reducer is a pure function — easy to test in isolation.</div>
+  </div>
+</div>
+
+<!-- WEEK 5 OVERLAY -->
+<div class="overlay" id="overlay-week5">
+  <div class="overlay-content overlay-wide">
+    <button class="overlay-close" onclick="closeOverlay('overlay-week5')">&times;</button>
+    <div class="overlay-badge">WEEK 5</div>
+    <div class="overlay-title">Routing, Agent Mode &amp; Synthesis</div>
+    <div class="overlay-desc">Replace the temporary page switcher with React Router. Add context for global settings. Build Agent mode with reasoning trace display. Build the Synthesis page with contradiction cards and memory sidebar.</div>
+    <div class="overlay-section-title">Coding Order (18 steps)</div>
+    <div class="overlay-step"><div class="overlay-step-num">1</div><div class="overlay-step-content"><div class="overlay-step-title">Install react-router</div><div class="overlay-step-desc">npm install react-router. Industry standard for client-side routing.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">2</div><div class="overlay-step-content"><div class="overlay-step-title">context/SettingsContext.jsx</div><div class="overlay-step-desc">createContext + SettingsProvider + useSettings hook. Settings: model, topK, useHybrid, useAgent, theme.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">3</div><div class="overlay-step-content"><div class="overlay-step-title">hooks/useLocalStorage.js</div><div class="overlay-step-desc">Custom hook to persist settings to localStorage. Used by SettingsProvider.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">4</div><div class="overlay-step-content"><div class="overlay-step-title">App.jsx (rewrite)</div><div class="overlay-step-desc">createBrowserRouter with Layout as root route. / → ChatPage, /search, /synthesis, /health, * → 404.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">5</div><div class="overlay-step-content"><div class="overlay-step-title">Layout.jsx (update)</div><div class="overlay-step-desc">Replace {children} with &lt;Outlet /&gt; from React Router.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">6</div><div class="overlay-step-content"><div class="overlay-step-title">Navbar.jsx (update)</div><div class="overlay-step-desc">Replace &lt;a href&gt; with &lt;Link to&gt;. useLocation() for active link highlighting.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">7</div><div class="overlay-step-content"><div class="overlay-step-title">api/agent.js + api/synthesis.js + api/memory.js</div><div class="overlay-step-desc">askAgent(), synthesizePapers(), fetchMemories() API wrappers.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">8</div><div class="overlay-step-content"><div class="overlay-step-title">agent/ReasoningTrace.jsx</div><div class="overlay-step-desc">Vertical timeline. Color-coded steps: green=success, yellow=retry, red=fail. Expand/collapse details.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">9</div><div class="overlay-step-content"><div class="overlay-step-title">ChatPage.jsx (update)</div><div class="overlay-step-desc">Read useAgent from Context. If true → call /ask-agent. Show ReasoningTrace below responses.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">10</div><div class="overlay-step-content"><div class="overlay-step-title">synthesis/SynthesisForm.jsx</div><div class="overlay-step-desc">Dynamic query list. Add/remove inputs. "Synthesize" button.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">11</div><div class="overlay-step-content"><div class="overlay-step-title">synthesis/ContradictionCard.jsx</div><div class="overlay-step-desc">Two-column: Paper A vs Paper B findings. Red conflict bar. Explanation below.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">12</div><div class="overlay-step-content"><div class="overlay-step-title">synthesis/FindingsList.jsx</div><div class="overlay-step-desc">Key findings with supporting paper citations and confidence indicators.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">13</div><div class="overlay-step-content"><div class="overlay-step-title">pages/SynthesisPage.jsx</div><div class="overlay-step-desc">Orchestrator: multi-query form → API call → render findings + contradictions.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">14</div><div class="overlay-step-content"><div class="overlay-step-title">memory/MemoryCard.jsx + MemorySidebar.jsx</div><div class="overlay-step-desc">Past research sessions in sidebar. Fetches related memories based on current query.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">15</div><div class="overlay-step-content"><div class="overlay-step-title">pages/NotFoundPage.jsx</div><div class="overlay-step-desc">Simple 404 with link home.</div></div></div>
+    <div class="overlay-note"><strong>After Week 5:</strong> Every major feature is built. All backend endpoints are connected. You understand the full React mental model: components, state, effects, refs, reducers, context, routing.</div>
+  </div>
+</div>
+
+<!-- WEEK 6 OVERLAY -->
+<div class="overlay" id="overlay-week6">
+  <div class="overlay-content overlay-wide">
+    <button class="overlay-close" onclick="closeOverlay('overlay-week6')">&times;</button>
+    <div class="overlay-badge">WEEK 6</div>
+    <div class="overlay-title">Production Polish &amp; Deployment</div>
+    <div class="overlay-desc">Error boundaries, dark/light theme, responsive design, lazy loading, testing with Vitest + React Testing Library, and Docker + Nginx deployment integrated into compose.yml.</div>
+    <div class="overlay-section-title">Coding Order (10 steps)</div>
+    <div class="overlay-step"><div class="overlay-step-num">1</div><div class="overlay-step-content"><div class="overlay-step-title">common/ErrorBoundary.jsx</div><div class="overlay-step-desc">Class component with componentDidCatch. Shows fallback UI + "Reload" button. Wraps Router in App.jsx.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">2</div><div class="overlay-step-content"><div class="overlay-step-title">Dark/Light theme</div><div class="overlay-step-desc">Toggle in Navbar. document.documentElement.classList.toggle("dark"). Tailwind dark: variants on all components.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">3</div><div class="overlay-step-content"><div class="overlay-step-title">Responsive design</div><div class="overlay-step-desc">Sidebar → hamburger on mobile (md: breakpoint). Paper cards: vertical on mobile, grid on desktop.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">4</div><div class="overlay-step-content"><div class="overlay-step-title">Lazy loading</div><div class="overlay-step-desc">React.lazy() for all page components. &lt;Suspense fallback={&lt;Spinner/&gt;}&gt;. Code-split bundles.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">5</div><div class="overlay-step-content"><div class="overlay-step-title">Testing setup</div><div class="overlay-step-desc">npm install vitest @testing-library/react jsdom. Add test config to vite.config.js. tests/setup.js.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">6</div><div class="overlay-step-content"><div class="overlay-step-title">Write tests (9 files)</div><div class="overlay-step-desc">Component tests: LoadingSpinner, Badge, PaperCard, SearchBar, ChatMessage, ChatInput, HealthDashboard. Hook tests: useChat, useLocalStorage.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">7</div><div class="overlay-step-content"><div class="overlay-step-title">Dockerfile</div><div class="overlay-step-desc">Multi-stage: Node 22 Alpine (npm ci + build) → Nginx Alpine (serve dist/).</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">8</div><div class="overlay-step-content"><div class="overlay-step-title">nginx.conf</div><div class="overlay-step-desc">try_files for SPA routing. proxy_pass /api → api:8585. proxy_buffering off for SSE.</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">9</div><div class="overlay-step-content"><div class="overlay-step-title">compose.yml (update)</div><div class="overlay-step-desc">Add frontend service: build ./frontend, ports 3000:80, depends_on api (healthy).</div></div></div>
+    <div class="overlay-step"><div class="overlay-step-num">10</div><div class="overlay-step-content"><div class="overlay-step-title">.dockerignore</div><div class="overlay-step-desc">Exclude node_modules, dist, .env, tests, *.md from Docker build context.</div></div></div>
+    <div class="overlay-note"><strong>End result:</strong> docker compose up → FastAPI backend + React frontend + PostgreSQL + OpenSearch + Ollama all running. Frontend at localhost:3000 proxies API calls to the backend. SSE streaming works through Nginx. Tests pass. Dark mode works. Mobile-responsive.</div>
+  </div>
+</div>
+
+<!-- ============================================================
+     NAVIGATION BAR
+     ============================================================ -->
+<div class="nav-bar">
+  <button class="nav-arrow" onclick="goToSlide(currentSlide - 1)">&#8592;</button>
+  <div class="nav-divider"></div>
+  <button class="nav-btn active" id="nav-1" onclick="goToSlide(0)">Overview</button>
+  <button class="nav-btn" id="nav-2" onclick="goToSlide(1)">Tech Stack</button>
+  <button class="nav-btn" id="nav-3" onclick="goToSlide(2)">UI Layout</button>
+  <button class="nav-btn" id="nav-4" onclick="goToSlide(3)">Roadmap</button>
+  <button class="nav-btn" id="nav-5" onclick="goToSlide(4)">Data Flow</button>
+  <button class="nav-btn" id="nav-6" onclick="goToSlide(5)">Layers</button>
+  <button class="nav-btn" id="nav-7" onclick="goToSlide(6)">React Concepts</button>
+  <button class="nav-btn" id="nav-8" onclick="goToSlide(7)">Principles</button>
+  <button class="nav-btn" id="nav-9" onclick="goToSlide(8)">Files</button>
+  <div class="nav-divider"></div>
+  <span class="nav-label" id="nav-counter">1 / 9</span>
+  <div class="nav-divider"></div>
+  <button class="nav-arrow" onclick="goToSlide(currentSlide + 1)">&#8594;</button>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+let currentSlide = 0;
+const totalSlides = 9;
+
+function goToSlide(n) {
+  if (n < 0 || n >= totalSlides) return;
+  currentSlide = n;
+  document.getElementById('deck').style.transform = 'translateX(-' + (n * 100) + 'vw)';
+  for (let i = 1; i <= totalSlides; i++) {
+    document.getElementById('nav-' + i).classList.remove('active');
+  }
+  document.getElementById('nav-' + (n + 1)).classList.add('active');
+  document.getElementById('nav-counter').textContent = (n + 1) + ' / ' + totalSlides;
+}
+
+function openOverlay(id) {
+  document.getElementById(id).classList.add('active');
+}
+
+function closeOverlay(id) {
+  document.getElementById(id).classList.remove('active');
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    var overlays = document.querySelectorAll('.overlay.active');
+    overlays.forEach(function(o) { o.classList.remove('active'); });
+    return;
+  }
+  var anyOverlay = document.querySelector('.overlay.active');
+  if (anyOverlay) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); goToSlide(currentSlide + 1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goToSlide(currentSlide - 1); }
+});
+
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('overlay') && e.target.classList.contains('active')) {
+    e.target.classList.remove('active');
+  }
+});
+</script>
+
+</body>
+</html>
