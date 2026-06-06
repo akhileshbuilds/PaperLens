@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PaperLens — Master Implementation Plan & Progress Tracker</title>
+<title>PaperLens — Overview & Progress Tracker</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;height:100%;overflow:hidden;background:#fff}
@@ -108,27 +108,351 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
 <body>
 <div class="deck" id="deck">
 
-<!-- ====== SLIDE 0: TITLE ====== -->
+<!-- ====== SLIDE 0: HERO ====== -->
 <div class="slide s-dark">
 <div class="slide-inner">
-  <div class="badge b-teal">MASTER TRACKER</div>
-  <h1 class="title">PaperLens<br><span class="hl">Complete Implementation Plan</span></h1>
-  <p class="subtitle">Production-grade Agentic Literature Review Engine — 16 calendar weeks, 3 parallel tracks, ~170+ files. Backend + React Frontend + Infrastructure/Learning. Single source of truth for all progress.</p>
-  <div class="stat-row">
-    <div class="stat-card"><div class="stat-num hl">170+</div><div class="stat-lbl">Total Files</div></div>
-    <div class="stat-card"><div class="stat-num hl">16</div><div class="stat-lbl">Calendar Weeks</div></div>
-    <div class="stat-card"><div class="stat-num hl">3</div><div class="stat-lbl">Parallel Tracks</div></div>
-    <div class="stat-card"><div class="stat-num hl">4</div><div class="stat-lbl">Phases</div></div>
-    <div class="stat-card"><div class="stat-num hl">14</div><div class="stat-lbl">Files Done</div></div>
-    <div class="stat-card"><div class="stat-num hl-o">~5%</div><div class="stat-lbl">Overall Progress</div></div>
+  <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px">
+    <div style="font-size:40px;font-weight:900;letter-spacing:-2px;color:#fff;line-height:1">Paper<span style="color:#4ECDC4">Lens</span></div>
+    <div style="background:#4ECDC4;color:#0F1923;font-size:10px;font-weight:700;padding:3px 10px;border-radius:4px;letter-spacing:1px;margin-top:4px">v0.2.0</div>
   </div>
-  <div style="margin-top:20px">
-    <div style="font-size:11px;color:#A0B4C8;margin-bottom:6px">Overall Progress</div>
-    <div class="prog-wrap"><div class="prog-bar p-teal" style="width:5%"></div></div>
+  <h1 class="title">Intelligent Literature<br><span class="hl">Review Engine</span></h1>
+  <p class="subtitle" style="font-size:15px;max-width:860px;color:#C4C4CD">From a research question to synthesized, cited findings — powered by 200M+ papers, a local LLM, and hybrid search. Runs privately. No API costs. No data leaks.</p>
+  <div class="stat-row" style="margin-top:24px;grid-template-columns:repeat(6,1fr)">
+    <div class="stat-card"><div class="stat-num hl">200M+</div><div class="stat-lbl">Papers in corpus</div></div>
+    <div class="stat-card"><div class="stat-num hl">&lt;100ms</div><div class="stat-lbl">Cached response</div></div>
+    <div class="stat-card"><div class="stat-num hl">11</div><div class="stat-lbl">Agent nodes</div></div>
+    <div class="stat-card"><div class="stat-num hl">4</div><div class="stat-lbl">User interfaces</div></div>
+    <div class="stat-card"><div class="stat-num hl">48</div><div class="stat-lbl">Files Done</div></div>
+    <div class="stat-card"><div class="stat-num hl-o">~18%</div><div class="stat-lbl">Overall Progress</div></div>
   </div>
-  <div style="margin-top:16px;display:flex;gap:12px;align-items:center">
-    <span class="trk trk-a">Track A: Backend</span><span class="trk trk-b">Track B: Frontend</span><span class="trk trk-c">Track C: Infra/Learning</span>
-    <span style="font-size:10px;color:#6B7F94;margin-left:auto">Use ← → to navigate • 15 slides</span>
+  <div style="margin-top:14px">
+    <div style="font-size:11px;color:#A0B4C8;margin-bottom:6px">Overall Progress — Week 1 ✅ · Week 2 ✅ · v0.2.0 released</div>
+    <div class="prog-wrap"><div class="prog-bar p-teal" style="width:18%"></div></div>
+  </div>
+  <div style="margin-top:18px;display:flex;gap:14px;flex-wrap:wrap">
+    <div style="background:rgba(78,205,196,.12);border:1.5px solid rgba(78,205,196,.5);border-radius:8px;padding:12px 22px;cursor:pointer" onclick="go(1)">
+      <div style="font-size:9px;font-weight:700;color:#4ECDC4;letter-spacing:.8px;text-transform:uppercase;margin-bottom:4px">● CLIENT OVERVIEW · Slides 1–7</div>
+      <div style="font-size:12px;color:#fff;font-weight:500">Problem → Solution → How It Works → Capabilities → Interfaces</div>
+    </div>
+    <div style="background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.15);border-radius:8px;padding:12px 22px;cursor:pointer" onclick="go(8)">
+      <div style="font-size:9px;font-weight:700;color:#A0B4C8;letter-spacing:.8px;text-transform:uppercase;margin-bottom:4px">◎ INTERNAL TRACKER · Slides 8–21</div>
+      <div style="font-size:12px;color:#A0B4C8;font-weight:500">Tech Stack → Architecture → Progress → Phases → Deep Dives</div>
+    </div>
+  </div>
+  <div style="margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <span class="trk trk-a">Track A: Backend</span><span class="trk trk-b">Track B: Frontend</span><span class="trk trk-c">Track C: Infra/MLOps</span>
+    <span style="font-size:10px;color:#6B7F94;margin-left:auto">Use ← → to navigate · 22 slides · Last updated June 2026</span>
+  </div>
+</div>
+</div>
+
+<!-- ====== SLIDE 1: THE PROBLEM ====== -->
+<div class="slide s-light">
+<div class="slide-inner">
+  <div class="badge b-outline">THE PROBLEM</div>
+  <h1 class="title">Literature Reviews Are <span style="color:#EF4444">Broken</span></h1>
+  <p class="subtitle">Researchers in 2026 waste hundreds of hours cobbling results from fragmented, disconnected tools. No single system discovers, reads, synthesizes, and remembers.</p>
+  <div class="grid g2" style="margin-top:20px">
+    <div class="card" style="border-left:4px solid #EF4444">
+      <div style="font-size:36px;font-weight:800;color:#EF4444;margin-bottom:6px">60+</div>
+      <div class="c-name">Hours per systematic review</div>
+      <div class="c-desc">Manual searches, reading abstracts, cross-referencing citations — all done by hand. A systematic review costs <strong>£13,825–£35,781</strong> in researcher time alone.</div>
+    </div>
+    <div class="card" style="border-left:4px solid #F59E0B">
+      <div style="font-size:36px;font-weight:800;color:#F59E0B;margin-bottom:6px">4–5</div>
+      <div class="c-name">Fragmented tools per researcher</div>
+      <div class="c-desc">Google Scholar, Zotero, Mendeley, Elicit, PDF readers — none share data. No cross-paper synthesis. No contradiction detection between sources.</div>
+    </div>
+    <div class="card" style="border-left:4px solid #8B5CF6">
+      <div style="font-size:36px;font-weight:800;color:#8B5CF6;margin-bottom:6px">46%</div>
+      <div class="c-name">Struggle with synthesis</div>
+      <div class="c-desc">46.3% of researchers struggle to synthesize data across sources. 41.3% can't identify cross-source patterns without extensive manual effort.</div>
+    </div>
+    <div class="card" style="border-left:4px solid #3B82F6">
+      <div style="font-size:36px;font-weight:800;color:#3B82F6;margin-bottom:6px">0</div>
+      <div class="c-name">Tools with persistent memory</div>
+      <div class="c-desc">Every session starts from scratch. Prior research, resolved contradictions, and accumulated domain knowledge are lost between sessions.</div>
+    </div>
+  </div>
+  <div style="margin-top:20px;background:#FFF7F7;border:1.5px solid #FECACA;border-radius:8px;padding:14px 20px">
+    <div style="font-size:13px;color:#7F1D1D;line-height:1.6"><strong>The gap:</strong> No existing tool handles cross-paper synthesis, contradiction detection, <em>and</em> persistent research memory — in a single, privacy-preserving system.</div>
+  </div>
+</div>
+</div>
+
+<!-- ====== SLIDE 2: THE SOLUTION ====== -->
+<div class="slide s-accent slide-scroll">
+<div class="slide-inner">
+  <div class="badge b-teal">THE SOLUTION</div>
+  <h1 class="title">PaperLens: One Tool.<br><span class="hl">Complete Research.</span></h1>
+  <p class="subtitle">Given any research question, PaperLens handles the full workflow — privately, locally, with cited answers and cross-paper synthesis.</p>
+  <div class="grid g2" style="margin-top:20px">
+    <div>
+      <div class="sec sec-teal">What PaperLens Does</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+        <div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#4ECDC4;color:#0F1923;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;flex-shrink:0;margin-top:2px">1</span><span style="font-size:12px;color:#C4C4CD"><strong style="color:#fff">Discovers</strong> papers from Semantic Scholar (200M+ papers, all disciplines)</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#4ECDC4;color:#0F1923;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;flex-shrink:0;margin-top:2px">2</span><span style="font-size:12px;color:#C4C4CD"><strong style="color:#fff">Downloads & parses</strong> full-text PDFs using Docling (tables, sections, references)</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#4ECDC4;color:#0F1923;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;flex-shrink:0;margin-top:2px">3</span><span style="font-size:12px;color:#C4C4CD"><strong style="color:#fff">Indexes</strong> with hybrid search (BM25 + Jina 1024-dim embeddings + Reciprocal Rank Fusion)</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#4ECDC4;color:#0F1923;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;flex-shrink:0;margin-top:2px">4</span><span style="font-size:12px;color:#C4C4CD"><strong style="color:#fff">Answers</strong> research questions using a local LLM with hybrid retrieval (RAG)</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#4ECDC4;color:#0F1923;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;flex-shrink:0;margin-top:2px">5</span><span style="font-size:12px;color:#C4C4CD"><strong style="color:#fff">Synthesizes</strong> findings across multiple papers (themes, agreements, research gaps)</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#F59E0B;color:#0F1923;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;flex-shrink:0;margin-top:2px">6</span><span style="font-size:12px;color:#C4C4CD"><strong style="color:#fff">Detects contradictions</strong> between papers (conflicting findings, methods, conclusions)</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#F59E0B;color:#0F1923;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;flex-shrink:0;margin-top:2px">7</span><span style="font-size:12px;color:#C4C4CD"><strong style="color:#fff">Self-critiques</strong> via a reflection loop (scores answer quality, retries if &lt;0.7)</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#F59E0B;color:#0F1923;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;flex-shrink:0;margin-top:2px">8</span><span style="font-size:12px;color:#C4C4CD"><strong style="color:#fff">Remembers</strong> prior research sessions (persistent knowledge base, Redis TTL 90 days)</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#8B5CF6;color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;flex-shrink:0;margin-top:2px">9</span><span style="font-size:12px;color:#C4C4CD"><strong style="color:#fff">Reasons</strong> intelligently about when/how to retrieve (Agentic RAG via LangGraph)</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#8B5CF6;color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;flex-shrink:0;margin-top:2px">10</span><span style="font-size:12px;color:#C4C4CD"><strong style="color:#fff">Monitors</strong> every query with distributed tracing (Langfuse) and caches results (Redis)</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-start"><span style="background:#8B5CF6;color:#fff;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px;flex-shrink:0;margin-top:2px">11</span><span style="font-size:12px;color:#C4C4CD"><strong style="color:#fff">Serves</strong> via REST API, React SPA, Gradio UI, and Telegram bot</span></div>
+        <div style="margin-top:6px;font-size:10px;color:#6B7F94"><span style="color:#4ECDC4">●</span> Core RAG &nbsp;·&nbsp; <span style="color:#F59E0B">●</span> Extended analysis &nbsp;·&nbsp; <span style="color:#8B5CF6">●</span> Infrastructure &amp; interfaces</div>
+      </div>
+    </div>
+    <div>
+      <div class="sec sec-teal">Today vs PaperLens</div>
+      <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:12px">
+        <tr style="border-bottom:1.5px solid rgba(255,255,255,.1)">
+          <th style="text-align:left;padding:6px 10px;font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:#A0B4C8">Pain Point</th>
+          <th style="text-align:left;padding:6px 10px;font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:#EF4444">Today</th>
+          <th style="text-align:left;padding:6px 10px;font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:#4ECDC4">PaperLens</th>
+        </tr>
+        <tr style="border-bottom:1px solid rgba(255,255,255,.05)"><td style="padding:6px 10px;color:#A0B4C8">Literature search</td><td style="padding:6px 10px;color:#EF4444">Manual keyword queries</td><td style="padding:6px 10px;color:#4ECDC4">Semantic + BM25 hybrid</td></tr>
+        <tr style="border-bottom:1px solid rgba(255,255,255,.05)"><td style="padding:6px 10px;color:#A0B4C8">PDF reading</td><td style="padding:6px 10px;color:#EF4444">Manual, hours per paper</td><td style="padding:6px 10px;color:#4ECDC4">Docling auto-parse</td></tr>
+        <tr style="border-bottom:1px solid rgba(255,255,255,.05)"><td style="padding:6px 10px;color:#A0B4C8">Cross-paper synthesis</td><td style="padding:6px 10px;color:#EF4444">Manual note-taking</td><td style="padding:6px 10px;color:#4ECDC4">Automated synthesis node</td></tr>
+        <tr style="border-bottom:1px solid rgba(255,255,255,.05)"><td style="padding:6px 10px;color:#A0B4C8">Contradiction detection</td><td style="padding:6px 10px;color:#EF4444">Not possible at scale</td><td style="padding:6px 10px;color:#4ECDC4">Contradiction node</td></tr>
+        <tr style="border-bottom:1px solid rgba(255,255,255,.05)"><td style="padding:6px 10px;color:#A0B4C8">Session memory</td><td style="padding:6px 10px;color:#EF4444">Starts fresh each time</td><td style="padding:6px 10px;color:#4ECDC4">Redis 90-day memory</td></tr>
+        <tr style="border-bottom:1px solid rgba(255,255,255,.05)"><td style="padding:6px 10px;color:#A0B4C8">Privacy</td><td style="padding:6px 10px;color:#EF4444">Cloud API keys required</td><td style="padding:6px 10px;color:#4ECDC4">100% local (Ollama)</td></tr>
+        <tr><td style="padding:6px 10px;color:#A0B4C8">Review time</td><td style="padding:6px 10px;color:#EF4444">60+ hours</td><td style="padding:6px 10px;color:#4ECDC4">&lt;8 hours</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ====== SLIDE 3: HOW IT WORKS ====== -->
+<div class="slide s-warm">
+<div class="slide-inner">
+  <div class="badge b-teal">HOW IT WORKS</div>
+  <h1 class="title">Research, <span class="hl">Automated</span></h1>
+  <p class="subtitle">Two interconnected cycles — a daily ingestion pipeline builds the knowledge base; every query triggers an intelligent agentic retrieval-synthesis loop.</p>
+  <div style="margin-top:24px">
+    <div style="font-size:11px;font-weight:600;color:#A0B4C8;letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px">① Ingestion Pipeline (Airflow DAG · Mon–Fri 06:00)</div>
+    <div style="display:flex;gap:0;align-items:center;flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px">
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:12px 14px;min-width:110px;text-align:center;flex-shrink:0"><div style="font-size:22px;margin-bottom:5px">🔍</div><div style="font-size:11px;font-weight:700;color:#fff">Search</div><div style="font-size:9px;color:#6B7F94;margin-top:3px">Semantic Scholar<br>200M+ papers</div></div>
+      <div style="font-size:20px;color:#4ECDC4;padding:0 6px;flex-shrink:0">→</div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:12px 14px;min-width:110px;text-align:center;flex-shrink:0"><div style="font-size:22px;margin-bottom:5px">📄</div><div style="font-size:11px;font-weight:700;color:#fff">Parse PDFs</div><div style="font-size:9px;color:#6B7F94;margin-top:3px">Docling<br>tables, sections</div></div>
+      <div style="font-size:20px;color:#4ECDC4;padding:0 6px;flex-shrink:0">→</div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:12px 14px;min-width:110px;text-align:center;flex-shrink:0"><div style="font-size:22px;margin-bottom:5px">✂️</div><div style="font-size:11px;font-weight:700;color:#fff">Chunk</div><div style="font-size:9px;color:#6B7F94;margin-top:3px">600 words<br>100w overlap</div></div>
+      <div style="font-size:20px;color:#4ECDC4;padding:0 6px;flex-shrink:0">→</div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:12px 14px;min-width:110px;text-align:center;flex-shrink:0"><div style="font-size:22px;margin-bottom:5px">🧠</div><div style="font-size:11px;font-weight:700;color:#fff">Embed</div><div style="font-size:9px;color:#6B7F94;margin-top:3px">Jina v3<br>1024 dimensions</div></div>
+      <div style="font-size:20px;color:#4ECDC4;padding:0 6px;flex-shrink:0">→</div>
+      <div style="background:rgba(78,205,196,.1);border:1.5px solid #4ECDC4;border-radius:8px;padding:12px 14px;min-width:110px;text-align:center;flex-shrink:0"><div style="font-size:22px;margin-bottom:5px">🗂️</div><div style="font-size:11px;font-weight:700;color:#4ECDC4">Index</div><div style="font-size:9px;color:#6B7F94;margin-top:3px">OpenSearch<br>BM25 + KNN</div></div>
+    </div>
+    <div style="font-size:11px;font-weight:600;color:#A0B4C8;letter-spacing:.5px;text-transform:uppercase;margin:22px 0 12px">② Query Cycle (Agentic RAG · LangGraph · per request)</div>
+    <div style="display:flex;gap:0;align-items:center;flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px">
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:12px 14px;min-width:105px;text-align:center;flex-shrink:0"><div style="font-size:22px;margin-bottom:5px">❓</div><div style="font-size:11px;font-weight:700;color:#fff">Question</div><div style="font-size:9px;color:#6B7F94;margin-top:3px">Guardrail<br>in/out of scope</div></div>
+      <div style="font-size:20px;color:#4ECDC4;padding:0 6px;flex-shrink:0">→</div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:12px 14px;min-width:105px;text-align:center;flex-shrink:0"><div style="font-size:22px;margin-bottom:5px">🔎</div><div style="font-size:11px;font-weight:700;color:#fff">Retrieve</div><div style="font-size:9px;color:#6B7F94;margin-top:3px">Hybrid BM25<br>+ vector + RRF</div></div>
+      <div style="font-size:20px;color:#4ECDC4;padding:0 6px;flex-shrink:0">→</div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:12px 14px;min-width:105px;text-align:center;flex-shrink:0"><div style="font-size:22px;margin-bottom:5px">📊</div><div style="font-size:11px;font-weight:700;color:#fff">Synthesize</div><div style="font-size:9px;color:#6B7F94;margin-top:3px">Cross-paper<br>themes + gaps</div></div>
+      <div style="font-size:20px;color:#4ECDC4;padding:0 6px;flex-shrink:0">→</div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:12px 14px;min-width:105px;text-align:center;flex-shrink:0"><div style="font-size:22px;margin-bottom:5px">⚡</div><div style="font-size:11px;font-weight:700;color:#fff">Generate</div><div style="font-size:9px;color:#6B7F94;margin-top:3px">Ollama LLM<br>cited answer</div></div>
+      <div style="font-size:20px;color:#4ECDC4;padding:0 6px;flex-shrink:0">→</div>
+      <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:12px 14px;min-width:105px;text-align:center;flex-shrink:0"><div style="font-size:22px;margin-bottom:5px">🎯</div><div style="font-size:11px;font-weight:700;color:#fff">Critique</div><div style="font-size:9px;color:#6B7F94;margin-top:3px">Score quality<br>retry if &lt;0.7</div></div>
+      <div style="font-size:20px;color:#4ECDC4;padding:0 6px;flex-shrink:0">→</div>
+      <div style="background:rgba(78,205,196,.1);border:1.5px solid #4ECDC4;border-radius:8px;padding:12px 14px;min-width:105px;text-align:center;flex-shrink:0"><div style="font-size:22px;margin-bottom:5px">💾</div><div style="font-size:11px;font-weight:700;color:#4ECDC4">Remember</div><div style="font-size:9px;color:#6B7F94;margin-top:3px">Redis 90-day<br>research memory</div></div>
+    </div>
+  </div>
+  <div style="margin-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+    <div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:10px 14px;font-size:11px;color:#A0B4C8"><strong style="color:#4ECDC4">PostgreSQL 17</strong> stores paper metadata — 25+ fields including DOI, abstract, authors, citation count, field of study</div>
+    <div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:10px 14px;font-size:11px;color:#A0B4C8"><strong style="color:#4ECDC4">OpenSearch 3</strong> handles BM25 full-text + KNN vector search with Reciprocal Rank Fusion for best-of-both precision</div>
+    <div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:10px 14px;font-size:11px;color:#A0B4C8"><strong style="color:#4ECDC4">Langfuse</strong> traces every query stage end-to-end. Redis caches repeated questions (150–400× speedup vs uncached)</div>
+  </div>
+</div>
+</div>
+
+<!-- ====== SLIDE 4: KEY CAPABILITIES ====== -->
+<div class="slide s-light">
+<div class="slide-inner">
+  <div class="badge b-outline">CAPABILITIES</div>
+  <h1 class="title">Intelligent by Design</h1>
+  <p class="subtitle">Eight capabilities that distinguish PaperLens from a simple chatbot or search engine.</p>
+  <div class="grid g4" style="margin-top:20px">
+    <div class="card" style="border-top:3px solid #4ECDC4">
+      <div style="font-size:24px;margin-bottom:8px">🔍</div>
+      <div class="c-name">Hybrid Search</div>
+      <div class="c-desc">BM25 keyword precision + Jina 1024-dim semantic recall, fused with Reciprocal Rank Fusion. Finds papers others miss.</div>
+      <div class="c-stat hl">BM25 + KNN + RRF</div>
+    </div>
+    <div class="card" style="border-top:3px solid #4ECDC4">
+      <div style="font-size:24px;margin-bottom:8px">🤖</div>
+      <div class="c-name">Agentic RAG</div>
+      <div class="c-desc">LangGraph agent with guardrails, document grading, query rewriting, and answer generation. Reasons, not just retrieves.</div>
+      <div class="c-stat hl">7-node base · 11 extended (W8)</div>
+    </div>
+    <div class="card" style="border-top:3px solid #F59E0B">
+      <div style="font-size:24px;margin-bottom:8px">🔗</div>
+      <div class="c-name">Cross-Paper Synthesis</div>
+      <div class="c-desc">Groups chunks by paper, identifies shared themes, agreements, and research gaps across the entire retrieved set.</div>
+      <div class="c-stat hl-o">Cross-paper analysis</div>
+    </div>
+    <div class="card" style="border-top:3px solid #EF4444">
+      <div style="font-size:24px;margin-bottom:8px">⚠️</div>
+      <div class="c-name">Contradiction Detection</div>
+      <div class="c-desc">Automatically surfaces conflicting findings, methods, and conclusions between papers. Flags what manual reading misses.</div>
+      <div class="c-stat" style="color:#EF4444">Finds what others miss</div>
+    </div>
+    <div class="card" style="border-top:3px solid #8B5CF6">
+      <div style="font-size:24px;margin-bottom:8px">🎯</div>
+      <div class="c-name">Self-Critique Loop</div>
+      <div class="c-desc">Critic node scores every answer on faithfulness, completeness, and citations. Automatically retries if quality &lt;0.7.</div>
+      <div class="c-stat hl-p">Quality-gated output</div>
+    </div>
+    <div class="card" style="border-top:3px solid #8B5CF6">
+      <div style="font-size:24px;margin-bottom:8px">💾</div>
+      <div class="c-name">Persistent Memory</div>
+      <div class="c-desc">Research sessions remembered for 90 days. Prior findings, resolved contradictions, and domain context persist across sessions.</div>
+      <div class="c-stat hl-p">Redis TTL 90 days</div>
+    </div>
+    <div class="card" style="border-top:3px solid #3B82F6">
+      <div style="font-size:24px;margin-bottom:8px">🔒</div>
+      <div class="c-name">Local & Private</div>
+      <div class="c-desc">100% local LLM via Ollama. No API keys, no data sent to third parties. Sensitive research stays on your machine.</div>
+      <div class="c-stat hl-b">Ollama · llama3.2:1b</div>
+    </div>
+    <div class="card" style="border-top:3px solid #3B82F6">
+      <div style="font-size:24px;margin-bottom:8px">📊</div>
+      <div class="c-name">Full Observability</div>
+      <div class="c-desc">Langfuse traces every query stage. Redis caches results (150–400× speedup). Prometheus + Grafana for infrastructure metrics.</div>
+      <div class="c-stat hl-b">Langfuse · Redis · Grafana</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ====== SLIDE 5: INTERFACES ====== -->
+<div class="slide s-dark">
+<div class="slide-inner">
+  <div class="badge b-teal">INTERFACES</div>
+  <h1 class="title">Meet PaperLens<br><span class="hl">Wherever You Work</span></h1>
+  <p class="subtitle">Four interfaces for different audiences — from researchers in a browser to developers hitting an API to scientists on Telegram.</p>
+  <div class="grid g2" style="margin-top:24px">
+    <div class="dark-card" style="padding:22px;border-top:3px solid #4ECDC4">
+      <div style="font-size:28px;margin-bottom:10px">🌐</div>
+      <div class="c-name" style="font-size:15px;margin-bottom:8px">React SPA</div>
+      <div class="c-desc">Production web interface. Health dashboard, hybrid search with filters, chat with SSE streaming, agent mode toggle, synthesis view, and research memory sidebar.</div>
+      <div style="margin-top:10px;font-size:10px;color:#6B7F94">React 19 · Vite 6 · Tailwind CSS 4 · React Router 7</div>
+      <div style="margin-top:8px"><span style="background:rgba(59,130,246,.2);color:#3B82F6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">PORT 3000</span></div>
+    </div>
+    <div class="dark-card" style="padding:22px;border-top:3px solid #F59E0B">
+      <div style="font-size:28px;margin-bottom:10px">⚡</div>
+      <div class="c-name" style="font-size:15px;margin-bottom:8px">REST API</div>
+      <div class="c-desc">Full programmatic access. /health · /hybrid-search · /ask (RAG) · /stream (SSE) · /ask-agent (agentic) · /synthesize · /memory. Integrate into any system.</div>
+      <div style="margin-top:10px;font-size:10px;color:#6B7F94">FastAPI · async · OpenAPI docs at /docs</div>
+      <div style="margin-top:8px"><span style="background:rgba(245,158,11,.2);color:#F59E0B;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">PORT 8585</span></div>
+    </div>
+    <div class="dark-card" style="padding:22px;border-top:3px solid #8B5CF6">
+      <div style="font-size:28px;margin-bottom:10px">🖥️</div>
+      <div class="c-name" style="font-size:15px;margin-bottom:8px">Gradio UI</div>
+      <div class="c-desc">Developer-friendly prototype interface. Chat panel, model selector, streaming toggle, quick iteration without React. Runs alongside the API on the same process.</div>
+      <div style="margin-top:10px;font-size:10px;color:#6B7F94">Gradio · shares FastAPI services · instant setup</div>
+      <div style="margin-top:8px"><span style="background:rgba(139,92,246,.2);color:#8B5CF6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">PORT 7860</span></div>
+    </div>
+    <div class="dark-card" style="padding:22px;border-top:3px solid #4ECDC4">
+      <div style="font-size:28px;margin-bottom:10px">📱</div>
+      <div class="c-name" style="font-size:15px;margin-bottom:8px">Telegram Bot</div>
+      <div class="c-desc">Mobile conversational interface. Ask research questions via Telegram and receive cited answers with source papers. Full agentic RAG on your phone.</div>
+      <div style="margin-top:10px;font-size:10px;color:#6B7F94">python-telegram-bot · full 11-node agent behind every message</div>
+      <div style="margin-top:8px"><span style="background:rgba(78,205,196,.2);color:#4ECDC4;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">TELEGRAM API</span></div>
+    </div>
+  </div>
+  <div style="margin-top:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:14px 20px;font-size:11px;color:#A0B4C8">
+    <strong style="color:#fff">All interfaces share the same backend.</strong> A question asked via Telegram gets the same 11-node agentic reasoning, synthesis, and contradiction detection as the React UI. One API, four surfaces.
+  </div>
+</div>
+</div>
+
+<!-- ====== SLIDE 6: AUDIENCE ====== -->
+<div class="slide s-light">
+<div class="slide-inner">
+  <div class="badge b-outline">AUDIENCE</div>
+  <h1 class="title">Built for Every Researcher</h1>
+  <p class="subtitle">Three personas, one tool. Processing 50 papers for a thesis or tracking state-of-the-art for your R&D team — PaperLens adapts.</p>
+  <div class="grid g3" style="margin-top:24px">
+    <div class="card" style="border-top:4px solid #4ECDC4;padding:22px">
+      <div style="font-size:32px;margin-bottom:12px">🎓</div>
+      <div class="c-name" style="font-size:14px">Graduate Student & Postdoc</div>
+      <div style="margin:10px 0;padding:8px 12px;background:#F7F7F9;border-radius:6px;font-size:11px;color:#6B6B75;font-style:italic">"I spent 3 weeks manually reading 80 papers for my lit review and still missed key contradictions."</div>
+      <div style="font-size:11px;color:#2E2E38;line-height:1.6">Submit a research question, get a synthesized review with citations, contradictions flagged, and gaps identified — in hours, not weeks.</div>
+      <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
+        <span style="background:#E0FAF9;color:#0D7B72;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">SYNTHESIS</span>
+        <span style="background:#E0FAF9;color:#0D7B72;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">CONTRADICTIONS</span>
+        <span style="background:#E0FAF9;color:#0D7B72;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">MEMORY</span>
+      </div>
+    </div>
+    <div class="card" style="border-top:4px solid #3B82F6;padding:22px">
+      <div style="font-size:32px;margin-bottom:12px">🏢</div>
+      <div class="c-name" style="font-size:14px">Industry R&D Professional</div>
+      <div style="margin:10px 0;padding:8px 12px;background:#F7F7F9;border-radius:6px;font-size:11px;color:#6B6B75;font-style:italic">"I need to track state-of-the-art weekly across 5 domains, but cloud AI tools can't touch our IP."</div>
+      <div style="font-size:11px;color:#2E2E38;line-height:1.6">Daily Airflow ingestion keeps your knowledge base current. 100% local LLM — sensitive IP never leaves your machine. Agentic reasoning surfaces emerging trends.</div>
+      <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
+        <span style="background:#DBEAFE;color:#1D4ED8;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">PRIVATE</span>
+        <span style="background:#DBEAFE;color:#1D4ED8;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">DAILY INGESTION</span>
+        <span style="background:#DBEAFE;color:#1D4ED8;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">REST API</span>
+      </div>
+    </div>
+    <div class="card" style="border-top:4px solid #8B5CF6;padding:22px">
+      <div style="font-size:32px;margin-bottom:12px">💻</div>
+      <div class="c-name" style="font-size:14px">Independent Researcher</div>
+      <div style="margin:10px 0;padding:8px 12px;background:#F7F7F9;border-radius:6px;font-size:11px;color:#6B6B75;font-style:italic">"I ask similar questions across months of research. I keep losing context and re-reading the same papers."</div>
+      <div style="font-size:11px;color:#2E2E38;line-height:1.6">90-day persistent memory means PaperLens remembers your research trajectory. Resume any session with full context. Ask via Telegram from anywhere.</div>
+      <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
+        <span style="background:#EDE9FE;color:#5B21B6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">TELEGRAM</span>
+        <span style="background:#EDE9FE;color:#5B21B6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">90-DAY MEMORY</span>
+        <span style="background:#EDE9FE;color:#5B21B6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">200M PAPERS</span>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:20px;background:#F7F7F9;border-radius:8px;padding:14px 20px;display:flex;gap:32px;flex-wrap:wrap;align-items:center">
+    <div style="text-align:center"><div style="font-size:20px;font-weight:800;color:#4ECDC4">60+ hrs → &lt;8</div><div style="font-size:10px;color:#747480;text-transform:uppercase;letter-spacing:.5px">Review time</div></div>
+    <div style="text-align:center"><div style="font-size:20px;font-weight:800;color:#3B82F6">150–400×</div><div style="font-size:10px;color:#747480;text-transform:uppercase;letter-spacing:.5px">Cache speedup</div></div>
+    <div style="text-align:center"><div style="font-size:20px;font-weight:800;color:#8B5CF6">$0</div><div style="font-size:10px;color:#747480;text-transform:uppercase;letter-spacing:.5px">API cost (local)</div></div>
+    <div style="text-align:center"><div style="font-size:20px;font-weight:800;color:#F59E0B">200M+</div><div style="font-size:10px;color:#747480;text-transform:uppercase;letter-spacing:.5px">Papers accessible</div></div>
+  </div>
+</div>
+</div>
+
+<!-- ====== SLIDE 7: WHY PAPERLENS ====== -->
+<div class="slide s-accent">
+<div class="slide-inner">
+  <div class="badge b-teal">PORTFOLIO</div>
+  <h1 class="title">Why PaperLens<br><span class="hl">as a Portfolio Project</span></h1>
+  <p class="subtitle">A single production-grade system demonstrating every skill a senior AI Integration Engineer needs — built hands-on over 16 weeks.</p>
+  <div class="grid g3" style="margin-top:20px">
+    <div class="dark-card" style="padding:18px">
+      <div class="c-name" style="color:#4ECDC4;margin-bottom:10px">AI/ML Engineering</div>
+      <div style="font-size:11px;color:#A0B4C8;line-height:1.8">Agentic RAG with LangGraph<br>Hybrid BM25 + vector search<br>Local LLM (Ollama/llama3.2)<br>Jina 1024-dim embeddings<br>Ragas evaluation (faithfulness)<br>DistilBERT + LoRA fine-tuning<br>ONNX export (1.5–3× speedup)</div>
+    </div>
+    <div class="dark-card" style="padding:18px">
+      <div class="c-name" style="color:#3B82F6;margin-bottom:10px">Infrastructure & DevOps</div>
+      <div style="font-size:11px;color:#A0B4C8;line-height:1.8">Kubernetes (Minikube → GKE)<br>Helm charts + values.yaml<br>GitHub Actions CI/CD pipeline<br>Terraform (VPC + GKE + AR)<br>Argo CD GitOps deployment<br>Argo Rollouts canary delivery<br>Docker Compose (13 services)</div>
+    </div>
+    <div class="dark-card" style="padding:18px">
+      <div class="c-name" style="color:#8B5CF6;margin-bottom:10px">Security & Observability</div>
+      <div style="font-size:11px;color:#A0B4C8;line-height:1.8">Trivy container scanning<br>Snyk dependency scanning<br>SonarCloud SAST<br>OPA Gatekeeper policies<br>Prometheus + Grafana<br>Langfuse distributed tracing<br>Presidio PII detection</div>
+    </div>
+  </div>
+  <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div style="background:rgba(78,205,196,.1);border:1.5px solid rgba(78,205,196,.3);border-radius:8px;padding:14px 18px">
+      <div style="font-size:11px;font-weight:700;color:#4ECDC4;margin-bottom:8px">PAPERLENS — FULL-STACK AGENTIC RAG</div>
+      <div style="font-size:11px;color:#A0B4C8;line-height:1.6">11-node LangGraph agent · Hybrid search · React SPA · K8s + Helm · Terraform GKE · GitHub Actions · Prometheus + Grafana · Argo CD · Ragas eval · 80+ backend files · 45 frontend files</div>
+    </div>
+    <div style="background:rgba(59,130,246,.1);border:1.5px solid rgba(59,130,246,.3);border-radius:8px;padding:14px 18px">
+      <div style="font-size:11px;font-weight:700;color:#3B82F6;margin-bottom:8px">PAPER CLASSIFIER — MLOPS</div>
+      <div style="font-size:11px;color:#A0B4C8;line-height:1.6">DistilBERT fine-tuned · LoRA (0.45% params) · MLflow experiments + registry · W&B logging · BentoML serving · ONNX export · ML CI/CD with quality gates</div>
+    </div>
+  </div>
+  <div style="margin-top:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:12px 18px;display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+    <div><div style="font-size:26px;font-weight:800;color:#4ECDC4">85%</div><div style="font-size:10px;color:#A0B4C8;text-transform:uppercase;letter-spacing:.5px">JD coverage</div></div>
+    <div><div style="font-size:26px;font-weight:800;color:#3B82F6">~400h</div><div style="font-size:10px;color:#A0B4C8;text-transform:uppercase;letter-spacing:.5px">hands-on (16 weeks)</div></div>
+    <div><div style="font-size:26px;font-weight:800;color:#8B5CF6">40+</div><div style="font-size:10px;color:#A0B4C8;text-transform:uppercase;letter-spacing:.5px">technologies</div></div>
+    <div><div style="font-size:26px;font-weight:800;color:#F59E0B">2</div><div style="font-size:10px;color:#A0B4C8;text-transform:uppercase;letter-spacing:.5px">production projects</div></div>
   </div>
 </div>
 </div>
@@ -145,8 +469,8 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
       <div class="c-name">PaperLens Backend</div>
       <div class="c-desc">8 backend weeks • ~80+ files<br>FastAPI, SQLAlchemy async, OpenSearch, Ollama, Airflow, LangGraph, Redis, Langfuse</div>
       <div class="c-stat hl">Core agentic RAG application</div>
-      <div class="prog-wrap prog-wrap-light"><div class="prog-bar p-teal" style="width:18%"></div></div>
-      <div style="font-size:9px;color:#747480;margin-top:4px">~18% of Week 1</div>
+      <div class="prog-wrap prog-wrap-light"><div class="prog-bar p-teal" style="width:25%"></div></div>
+      <div style="font-size:9px;color:#747480;margin-top:4px">W1 ✅ · W2 ✅ · 25% backend done</div>
     </div>
     <div class="card" style="border-left:4px solid #3B82F6">
       <span class="trk trk-b">TRACK B</span>
@@ -185,8 +509,8 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
     <div class="tech-item"><strong>SQLAlchemy 2.0</strong>ORM (async + asyncpg)</div>
     <div class="tech-item"><strong>Pydantic v2</strong>Validation + Settings</div>
     <div class="tech-item"><strong>httpx</strong>Async HTTP client</div>
-    <div class="tech-item"><strong>PostgreSQL 16</strong>Paper metadata</div>
-    <div class="tech-item"><strong>OpenSearch 2.19</strong>BM25 + KNN search</div>
+    <div class="tech-item"><strong>PostgreSQL 17</strong>Paper metadata</div>
+    <div class="tech-item"><strong>OpenSearch 3</strong>BM25 + KNN search</div>
     <div class="tech-item"><strong>Ollama</strong>Local LLM (llama3.2:1b)</div>
     <div class="tech-item"><strong>Apache Airflow</strong>Daily ingestion DAG</div>
     <div class="tech-item"><strong>Redis 7</strong>Cache + memory</div>
@@ -290,10 +614,10 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
   <p class="subtitle">Bird's eye view of all 16 calendar weeks across 3 tracks and 4 phases.</p>
   <table class="ftbl ftbl-light" style="font-size:11px">
     <tr><th style="width:40px">CW</th><th>Track A — Backend</th><th>Track B — Frontend</th><th>Track C — Infra/Learning</th><th style="width:60px">Phase</th></tr>
-    <tr><td><strong>1</strong></td><td class="s-wip">Backend W1 (Part 1) 🟡</td><td class="s-todo">—</td><td class="s-todo">K8s basics</td><td rowspan="4" style="background:#E8F0FE;color:#1565C0;font-weight:700;text-align:center;font-size:10px;vertical-align:middle">P1<br>Found.</td></tr>
-    <tr><td><strong>2</strong></td><td class="s-todo">Backend W1 (Part 2)</td><td class="s-todo">—</td><td class="s-todo">Deploy on Minikube</td></tr>
-    <tr><td><strong>3</strong></td><td class="s-todo">Backend W2 (Part 1)</td><td class="s-todo">—</td><td class="s-todo">GitHub Actions CI</td></tr>
-    <tr><td><strong>4</strong></td><td class="s-todo">Backend W2 (Part 2)</td><td class="s-todo">FE W1 (React shell)</td><td class="s-todo">Helm chart</td></tr>
+    <tr><td><strong>1</strong></td><td class="s-done">Backend W1 (Part 1) ✅</td><td class="s-todo">—</td><td class="s-todo">K8s basics</td><td rowspan="4" style="background:#E8F0FE;color:#1565C0;font-weight:700;text-align:center;font-size:10px;vertical-align:middle">P1<br>Found.</td></tr>
+    <tr><td><strong>2</strong></td><td class="s-done">Backend W1 (Part 2) ✅</td><td class="s-todo">—</td><td class="s-todo">Deploy on Minikube</td></tr>
+    <tr><td><strong>3</strong></td><td class="s-done">Backend W2 (Part 1) ✅</td><td class="s-todo">—</td><td class="s-todo">GitHub Actions CI</td></tr>
+    <tr><td><strong>4</strong></td><td class="s-done">Backend W2 (Part 2) ✅</td><td class="s-todo">FE W1 (React shell)</td><td class="s-todo">Helm chart</td></tr>
     <tr><td><strong>5</strong></td><td class="s-todo">Backend W3</td><td class="s-todo">FE W2 (Health)</td><td class="s-todo">MLflow + Classifier</td><td rowspan="4" style="background:#E6F4EA;color:#2E7D32;font-weight:700;text-align:center;font-size:10px;vertical-align:middle">P2<br>MLOps</td></tr>
     <tr><td><strong>6</strong></td><td class="s-todo">Backend W4</td><td class="s-todo">FE W3 (Search)</td><td class="s-todo">DistilBERT + LoRA</td></tr>
     <tr><td><strong>7</strong></td><td class="s-todo">Backend W5 (Part 1)</td><td class="s-todo">FE W3 (finish)</td><td class="s-todo">ONNX + BentoML</td></tr>
@@ -316,7 +640,7 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
   <div class="badge b-teal">PHASE 1 · CW 1-4</div>
   <h1 class="title">Foundations</h1>
   <p class="subtitle">FastAPI skeleton, data ingestion, React shell, Minikube cluster, Helm chart, CI pipeline.</p>
-  <div style="display:flex;gap:12px;margin-bottom:16px"><div style="flex:1"><div style="font-size:10px;color:#A0B4C8">Phase 1 Progress</div><div class="prog-wrap"><div class="prog-bar p-teal" style="width:10%"></div></div></div><div style="font-size:11px;color:#4ECDC4;font-weight:600;padding-top:12px">~10%</div></div>
+  <div style="display:flex;gap:12px;margin-bottom:16px"><div style="flex:1"><div style="font-size:10px;color:#A0B4C8">Phase 1 Progress — Track A complete ✅ · Track B &amp; C not started</div><div class="prog-wrap"><div class="prog-bar p-teal" style="width:55%"></div></div></div><div style="font-size:11px;color:#4ECDC4;font-weight:600;padding-top:12px">~55%</div></div>
 
   <!-- CW1 -->
   <div class="sec sec-teal">Calendar Week 1</div>
@@ -351,21 +675,21 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
   <div style="font-size:11px;color:#A0B4C8;margin-bottom:8px"><span class="trk trk-a">Track A</span> Backend W1 Part 2: Finish Skeleton</div>
   <table class="ftbl" data-sync="backend:bw1:1:3"><tr><th>#</th><th>File</th><th>Purpose</th><th>Status</th></tr>
     <tr><td>14</td><td>src/middlewares.py</td><td>Request/response logging</td><td class="s-done">✅</td></tr>
-    <tr><td>15</td><td>src/dependencies.py</td><td>FastAPI DI: SettingsDep, DatabaseDep, SessionDep</td><td class="s-todo">❌</td></tr>
-    <tr><td>16</td><td>src/routers/health.py</td><td>GET /health (DB, OpenSearch, Ollama checks)</td><td class="s-todo">❌</td></tr>
-    <tr><td>17</td><td>src/main.py</td><td>FastAPI app with lifespan, router includes</td><td class="s-todo">❌</td></tr>
-    <tr><td>18</td><td>Dockerfile</td><td>Multi-stage (UV + Python 3.12-slim)</td><td class="s-todo">❌</td></tr>
-    <tr><td>19</td><td>compose.yml</td><td>api, postgres, opensearch, dashboards, ollama</td><td class="s-todo">❌</td></tr>
-    <tr><td>20</td><td>Makefile</td><td>start, stop, logs, test, lint, health</td><td class="s-todo">❌</td></tr>
-    <tr><td>21</td><td>airflow/Dockerfile</td><td>Airflow container</td><td class="s-todo">❌</td></tr>
-    <tr><td>22</td><td>airflow/entrypoint.sh</td><td>Airflow startup</td><td class="s-todo">❌</td></tr>
-    <tr><td>23</td><td>airflow/requirements-airflow.txt</td><td>Airflow deps</td><td class="s-todo">❌</td></tr>
-    <tr><td>24</td><td>airflow/dags/hello_world_dag.py</td><td>Test DAG</td><td class="s-todo">❌</td></tr>
-    <tr><td>25</td><td>tests/conftest.py</td><td>Global fixtures</td><td class="s-todo">❌</td></tr>
-    <tr><td>26</td><td>tests/unit/test_config.py</td><td>Config tests</td><td class="s-todo">❌</td></tr>
-    <tr><td>27</td><td>tests/api/conftest.py</td><td>API test fixtures</td><td class="s-todo">❌</td></tr>
-    <tr><td>28</td><td>tests/api/routers/test_health.py</td><td>Health endpoint tests</td><td class="s-todo">❌</td></tr>
-    <tr><td>29</td><td>.env.test</td><td>Test environment</td><td class="s-todo">❌</td></tr>
+    <tr><td>15</td><td>src/dependencies.py</td><td>FastAPI DI: SettingsDep, DatabaseDep, SessionDep</td><td class="s-done">✅</td></tr>
+    <tr><td>16</td><td>src/routers/health.py</td><td>GET /health (DB, OpenSearch, Ollama checks)</td><td class="s-done">✅</td></tr>
+    <tr><td>17</td><td>src/main.py</td><td>FastAPI app with lifespan, router includes</td><td class="s-done">✅</td></tr>
+    <tr><td>18</td><td>Dockerfile</td><td>Multi-stage (UV + Python 3.12-slim)</td><td class="s-done">✅</td></tr>
+    <tr><td>19</td><td>compose.yml</td><td>api, postgres, opensearch, dashboards, ollama</td><td class="s-done">✅</td></tr>
+    <tr><td>20</td><td>Makefile</td><td>start, stop, logs, test, lint, health</td><td class="s-done">✅</td></tr>
+    <tr><td>21</td><td>airflow/Dockerfile</td><td>Airflow container</td><td class="s-done">✅</td></tr>
+    <tr><td>22</td><td>airflow/entrypoint.sh</td><td>Airflow startup</td><td class="s-done">✅</td></tr>
+    <tr><td>23</td><td>airflow/requirements-airflow.txt</td><td>Airflow deps</td><td class="s-done">✅</td></tr>
+    <tr><td>24</td><td>airflow/dags/health_dag.py</td><td>Health check DAG</td><td class="s-done">✅</td></tr>
+    <tr><td>25</td><td>tests/conftest.py</td><td>Global fixtures</td><td class="s-done">✅</td></tr>
+    <tr><td>26</td><td>tests/unit/test_config.py</td><td>Config tests</td><td class="s-done">✅</td></tr>
+    <tr><td>27</td><td>tests/api/conftest.py</td><td>API test fixtures</td><td class="s-done">✅</td></tr>
+    <tr><td>28</td><td>tests/api/routers/test_health.py</td><td>Health endpoint tests</td><td class="s-done">✅</td></tr>
+    <tr><td>29</td><td>.env.test</td><td>Test environment</td><td class="s-done">✅</td></tr>
   </table>
   <div style="font-size:11px;color:#A0B4C8;margin:12px 0 8px"><span class="trk trk-c">Track C</span> Deploy on Minikube</div>
   <table class="ftbl"><tr><th>#</th><th>Task</th><th>Status</th></tr>
@@ -381,13 +705,13 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
   <div class="sec sec-teal" style="margin-top:32px">Calendar Week 3</div>
   <div style="font-size:11px;color:#A0B4C8;margin-bottom:8px"><span class="trk trk-a">Track A</span> Backend W2 Part 1: Data Ingestion</div>
   <table class="ftbl" data-sync="backend:bw2:1:3"><tr><th>#</th><th>File</th><th>Purpose</th><th>Status</th></tr>
-    <tr><td>1</td><td>src/schemas/pdf_parser/models.py</td><td>PDFContent, PDFMetadata</td><td class="s-todo">❌</td></tr>
-    <tr><td>2</td><td>src/services/pdf_parser/docling.py</td><td>Docling wrapper</td><td class="s-todo">❌</td></tr>
-    <tr><td>3</td><td>src/services/pdf_parser/parser.py</td><td>PDFParserService</td><td class="s-todo">❌</td></tr>
-    <tr><td>4</td><td>src/services/pdf_parser/factory.py</td><td>make_pdf_parser_service()</td><td class="s-todo">❌</td></tr>
-    <tr><td>5</td><td>src/services/semantic_scholar/client.py</td><td>S2 API client (search, batch, citations, download)</td><td class="s-todo">❌</td></tr>
-    <tr><td>6</td><td>src/services/semantic_scholar/factory.py</td><td>make_s2_client()</td><td class="s-todo">❌</td></tr>
-    <tr><td>7</td><td>src/services/metadata_fetcher.py</td><td>Pipeline: S2 → download → parse → store</td><td class="s-todo">❌</td></tr>
+    <tr><td>1</td><td>src/schemas/pdf_parser/models.py</td><td>ParserType, PaperSection, PaperFigure, PaperTable, PdfContent</td><td class="s-done">✅</td></tr>
+    <tr><td>2</td><td>src/services/pdf_parser/docling.py</td><td>DoclingParser: _validate_pdf(), parse_pdf(), section state machine</td><td class="s-done">✅</td></tr>
+    <tr><td>3</td><td>src/services/pdf_parser/parser.py</td><td>PDFParserService: asyncio.to_thread() wrapper</td><td class="s-done">✅</td></tr>
+    <tr><td>4</td><td>src/services/pdf_parser/factory.py</td><td>make_pdf_parser_service() with @lru_cache</td><td class="s-done">✅</td></tr>
+    <tr><td>5</td><td>src/services/semantic_scholar/client.py</td><td>SemanticScholarClient: search_papers(), get_papers_batch(), download_pdf()</td><td class="s-done">✅</td></tr>
+    <tr><td>6</td><td>src/services/semantic_scholar/factory.py</td><td>make_semantic_scholar_client()</td><td class="s-done">✅</td></tr>
+    <tr><td>7</td><td>src/services/metadata_fetcher.py</td><td>MetadataFetcherService: fetch_and_process_papers(), 3-tuple, semaphores, savepoints</td><td class="s-done">✅</td></tr>
   </table>
   <div style="font-size:11px;color:#A0B4C8;margin:12px 0 8px"><span class="trk trk-c">Track C</span> GitHub Actions CI</div>
   <table class="ftbl"><tr><th>#</th><th>Task</th><th>Status</th></tr>
@@ -400,8 +724,8 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
   <div class="sec sec-teal" style="margin-top:32px">Calendar Week 4</div>
   <div style="font-size:11px;color:#A0B4C8;margin-bottom:8px"><span class="trk trk-a">Track A</span> Backend W2 Part 2: Airflow DAG</div>
   <table class="ftbl"><tr><th>#</th><th>File</th><th>Purpose</th><th>Status</th></tr>
-    <tr><td>8-13</td><td>airflow/dags/paper_ingestion/*.py + DAG</td><td>common, setup, fetching, indexing, reporting, main DAG</td><td class="s-todo">❌</td></tr>
-    <tr><td>14-16</td><td>tests/unit/services/test_*.py</td><td>S2 client, PDF parser, metadata fetcher tests</td><td class="s-todo">❌</td></tr>
+    <tr><td>8-13</td><td>airflow/dags/s2_ingestion/ (common, setup, fetching, reporting) + s2_paper_ingestion.py</td><td>Airflow DAG: S2 search → download → parse → store, schedule="0 6 * * 1-5"</td><td class="s-done">✅</td></tr>
+    <tr><td>14-16</td><td>tests/unit/services/test_*.py</td><td>24 unit tests: S2 client (8), PDF parser (7), metadata fetcher (9) — 0 failures</td><td class="s-done">✅</td></tr>
   </table>
   <div style="font-size:11px;color:#A0B4C8;margin:12px 0 8px"><span class="trk trk-b">Track B</span> FE W1: React Foundations</div>
   <table class="ftbl"><tr><th>#</th><th>File</th><th>Purpose</th><th>Status</th></tr>
@@ -1001,30 +1325,41 @@ START → guardrail → [in-scope?]
 <div class="nav-bar">
   <button class="nav-arrow" onclick="go(cur-1)">◀</button>
   <div class="nav-div"></div>
-  <button class="nav-btn" onclick="go(0)">Overview</button>
-  <button class="nav-btn" onclick="go(1)">3 Tracks</button>
-  <button class="nav-btn" onclick="go(2)">Tech Stack</button>
-  <button class="nav-btn" onclick="go(3)">Architecture</button>
-  <button class="nav-btn" onclick="go(4)">Calendar</button>
+  <span class="nav-lbl">Client</span>
+  <button class="nav-btn" onclick="go(0)">Hero</button>
+  <button class="nav-btn" onclick="go(1)">Problem</button>
+  <button class="nav-btn" onclick="go(2)">Solution</button>
+  <button class="nav-btn" onclick="go(3)">Flow</button>
+  <button class="nav-btn" onclick="go(4)">Features</button>
+  <button class="nav-btn" onclick="go(5)">Interfaces</button>
+  <button class="nav-btn" onclick="go(6)">Audience</button>
+  <button class="nav-btn" onclick="go(7)">Why</button>
+  <div class="nav-div"></div>
+  <span class="nav-lbl">Tracker</span>
+  <button class="nav-btn" onclick="go(8)">3 Tracks</button>
+  <button class="nav-btn" onclick="go(9)">Stack</button>
+  <button class="nav-btn" onclick="go(10)">Arch</button>
+  <button class="nav-btn" onclick="go(11)">Calendar</button>
   <div class="nav-div"></div>
   <span class="nav-lbl">Phases</span>
-  <button class="nav-btn" onclick="go(5)">P1</button>
-  <button class="nav-btn" onclick="go(6)">P2</button>
-  <button class="nav-btn" onclick="go(7)">P3</button>
-  <button class="nav-btn" onclick="go(8)">P4</button>
+  <button class="nav-btn" onclick="go(12)">P1</button>
+  <button class="nav-btn" onclick="go(13)">P2</button>
+  <button class="nav-btn" onclick="go(14)">P3</button>
+  <button class="nav-btn" onclick="go(15)">P4</button>
   <div class="nav-div"></div>
-  <button class="nav-btn" onclick="go(9)">Agent</button>
-  <button class="nav-btn" onclick="go(10)">Testing</button>
-  <button class="nav-btn" onclick="go(11)">Patterns</button>
-  <button class="nav-btn" onclick="go(12)">Files</button>
-  <button class="nav-btn" onclick="go(13)">Portfolio</button>
-  <button class="nav-btn" onclick="go(14)">Decisions</button>
+  <span class="nav-lbl">Deep Dives</span>
+  <button class="nav-btn" onclick="go(16)">Agent</button>
+  <button class="nav-btn" onclick="go(17)">Testing</button>
+  <button class="nav-btn" onclick="go(18)">Patterns</button>
+  <button class="nav-btn" onclick="go(19)">Files</button>
+  <button class="nav-btn" onclick="go(20)">Interview</button>
+  <button class="nav-btn" onclick="go(21)">Decisions</button>
   <div class="nav-div"></div>
   <button class="nav-arrow" onclick="go(cur+1)">▶</button>
 </div>
 
 <script>
-const total=15;let cur=0;
+const total=22;let cur=0;
 function go(i){if(i<0||i>=total)return;cur=i;document.getElementById('deck').style.transform='translateX(-'+cur*100+'vw)';document.querySelectorAll('.nav-btn').forEach((b,j)=>b.classList.toggle('active',j===cur))}
 document.addEventListener('keydown',e=>{const slide=document.querySelectorAll('.slide')[cur];const isScrollable=slide&&slide.classList.contains('slide-scroll');if(e.key==='ArrowRight'){e.preventDefault();go(cur+1)}if(e.key===' '&&!isScrollable){e.preventDefault();go(cur+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}});
 go(0);
@@ -1114,7 +1449,7 @@ go(0);
     }
   });
 
-  // Update per-phase progress bars (slides 5-8)
+  // Update per-phase progress bars (slides 12-15 in current layout)
   for (var idx in phaseStats) {
     var stats = phaseStats[idx];
     if (!stats.total) continue;

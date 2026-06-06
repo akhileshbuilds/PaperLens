@@ -1,7 +1,7 @@
 # PaperLens — Complete Session Context
 
 > **Purpose**: Attach this file when starting a new conversation to provide full project context.
-> **Last updated**: May 30, 2026
+> **Last updated**: June 6, 2026
 
 ---
 
@@ -40,6 +40,8 @@ Mechanical/boilerplate work where patterns are already established. Assistant st
 - If user doesn't know Zone 2 answers, that's the cue to teach — walk through the reasoning, connect to interviews and real-world consequences.
 - Every module starts with Zone 1 — even if it seems simple. User values understanding over speed.
 - Goal: user can build any AI project independently after this, not just reproduce PaperLens.
+- **Ask, don't assume**: When in doubt about intent, scope, design, or naming — ask the user. Never assume. Wrong assumptions cost more than a clarifying question.
+- **Keep SESSION_CONTEXT.md in sync**: This file is the primary context handoff for new conversations and collaborators. Whenever repo memory or project state changes, this file must be updated too.
 
 **Zone classification (learned in practice):**
 - Infra files (Dockerfile, compose, entrypoint, Makefile) = Zone 3. Adapt known patterns, move on.
@@ -100,11 +102,12 @@ K8s (Minikube → GKE), Helm charts, GitHub Actions CI/CD, Terraform (GCP IaC), 
 |------|-------|--------|
 | 1 | Infrastructure & Project Skeleton | ✅ Complete (v0.1.0) |
 | 2 | Data Ingestion (Semantic Scholar + Docling + Airflow) | ✅ Complete (v0.2.0) |
-| 3 | Keyword Search with OpenSearch (BM25) | Not started |
+| 2.1 | **S2 API Bug Fixes** (fieldsOfStudy wiring, externalIds, openAccessPdf filter, doc fixes) | 🟡 Planned (v0.2.1) |
+| 3 | Keyword Search (BM25) + **S2 API Expansion** (get_paper, search_bulk, search filters) | Not started |
 | 4 | Hybrid Search (Chunking + Embeddings + RRF) | Not started |
-| 5 | Complete RAG System (LLM + Streaming + Gradio) | Not started |
+| 5 | RAG System + **S2 Snippet Text API** (two-tier retrieval fallback) | Not started |
 | 6 | Observability & Caching (Langfuse + Redis) | Not started |
-| 7 | Agentic RAG (LangGraph) & Telegram Bot | Not started |
+| 7 | Agentic RAG (LangGraph) + **S2 Citation/Reference endpoints** (agent tools) & Telegram Bot | Not started |
 | 8 | PaperLens Extensions (Synthesis, Contradiction, Critic, Memory) | Not started |
 
 Full plan: `static/PAPERLENS_MASTER_PLAN.md`
@@ -254,6 +257,7 @@ All three tracks run in parallel. Each calendar week has work from 2-3 tracks.
 ### Semantic Scholar Client
 - `SemanticScholarClient` takes `SemanticScholarSettings` via constructor
 - Rate limiting: timestamp tracking (`_last_request_time` + `asyncio.sleep(delta)`) — sufficient for single-caller pipeline
+- **Rate limit reality**: 1 req/s regardless of API key (S2 docs previously cited as "10 req/s with key" — this was wrong)
 - Retry: only 429 + 5xx, max 3 retries, exponential backoff (`2 ** attempt`). 400/404 fail immediately.
 - `_make_request()`: central HTTP method with retry loop. Creates fresh `httpx.AsyncClient` per call via `async with`.
 - `search_papers()`: `GET /paper/search` → parses `response["data"]` into `list[SemanticScholarPaper]`
@@ -261,6 +265,35 @@ All three tracks run in parallel. Each calendar week has work from 2-3 tracks.
 - `download_pdf()`: direct GET to PDF URL (not S2 API), `follow_redirects=True`, idempotent (checks file exists first), no rate limiting
 - `fields` param: comma-joined list sent as query param (not body), defaults from settings, overridable per call
 - S2 API: `fields=` must use camelCase API names (`fieldsOfStudy`, `isOpenAccess`, `openAccessPdf`, `publicationDate`), NOT snake_case
+
+### S2 API Coverage & Gaps (discovered June 2026)
+
+**Current coverage**: 2 of 14 S2 API endpoints used.
+
+| Endpoint | Method | Status | When |
+|----------|--------|--------|------|
+| `GET /paper/search` | `search_papers()` | ✅ Used | W2 |
+| `POST /paper/batch` | `get_papers_batch()` | ✅ Used | W2 |
+| `GET /paper/{paper_id}` | — | 🟡 Planned | W3 |
+| `GET /paper/search/bulk` | — | 🟡 Planned | W3 |
+| `GET /snippet/search` | — | 🟡 Planned | W5 |
+| `GET /paper/{id}/citations` | — | 🟡 Planned | W7 |
+| `GET /paper/{id}/references` | — | 🟡 Planned | W7 |
+| `POST /paper/batch` (fields) | — | 🟡 Planned | W3 |
+| Author endpoints (4) | — | ⏳ Deferred | Post-W8 |
+
+**Bugs found in v0.2.0 (to fix in v0.2.1)**:
+1. `fieldsOfStudy` filter defined in `SemanticScholarSettings` but **never passed** through `MetadataFetcherService` to `search_papers()` — config is silently ignored
+2. `externalIds` not in requested `paper_fields` → `doi` DB column is always null despite having the column
+3. No `openAccessPdf` pre-filter on search — wastes API calls downloading papers that don't have PDFs
+4. MASTER_PLAN listed `get_paper()`, `get_citations()`, `get_references()` as Week 2 tasks — they were never built (doc corrected)
+
+**Key S2 API facts for future implementation**:
+- `GET /paper/{paper_id}`: Supports multiple ID formats: S2 SHA, `DOI:...`, `ARXIV:...`, `PMID:...`, `CorpusId:...`, `URL:...`
+- `GET /paper/search/bulk`: Token-based pagination (up to 10M results), boolean query syntax (`+`/`|`/`-`/`""`/`~N`), sort by `citationCount:desc` or `publicationDate:asc`
+- `GET /snippet/search`: Body-text passages from S2 corpus. Returns `{snippets: [{snippet, paper, score}]}`. Use as RAG retrieval fallback when local chunks are insufficient.
+- `GET /paper/{id}/citations` and `/references`: Paginated (`offset`/`limit`). Returns `contexts` (verbatim citation sentences), `intents` (methodology/background/etc.), `isInfluential`. **On-demand via agent tools, not bulk ingestion** (rate limit constraint).
+- All search endpoints support filters: `year`, `venue`, `fieldsOfStudy`, `minCitationCount`, `publicationTypes`, `publicationDateOrYear`, `openAccessPdf` (presence-only flag)
 
 ### PDF Parser
 - `DoclingParser` (sync): `_validate_pdf()` checks empty/size/header/pages via pypdfium2. `parse_pdf()` is sync (CPU-bound).
@@ -397,7 +430,33 @@ PDF_PARSER__DO_TABLE_STRUCTURE=true
 ## 11. Skills Deferred (Conceptual Awareness for Interviews)
 KServe, Seldon Core, NVIDIA Triton, Ray Serve, Kubeflow, Kafka/RabbitMQ, Istio/Envoy, Vault, CUDA, Sigstore, Feast, Great Expectations
 
-## 12. Key References
+## 12. S2 API Expansion Roadmap
+
+### v0.2.1 Patch (before Week 3)
+Bug fixes only — no new features:
+- Fix `fieldsOfStudy` not passed through pipeline (`metadata_fetcher.py`)
+- Add `externalIds` to requested fields → populate `doi` column
+- Add `openAccessPdf` search pre-filter
+- Documentation corrections (rate limit, endpoint inventory)
+
+### Week 3 Additions
+- `get_paper(paper_id)` — universal paper resolver (supports DOI, ArXiv, PMID, URL, etc.)
+- `search_papers_bulk(query)` — token-based pagination for large result sets (10M cap)
+- Wire all S2 search filter params (year, venue, publicationTypes, minCitationCount, etc.)
+
+### Week 5 Additions
+- `search_snippets(query)` — S2 Snippet Text API as two-tier RAG retrieval fallback
+- When OpenSearch returns < top_k chunks, backfill from Snippet API for broader coverage
+
+### Week 7 Additions
+- `get_paper_citations(paper_id)` and `get_paper_references(paper_id)` — as LangGraph agent tools
+- Citation ORM model with `contexts`, `intents`, `is_influential`
+- On-demand fetching (agent decides when), not bulk ingestion (rate limit constraint)
+
+### Deferred (Post-Week 8)
+- Author endpoints (4 total): search, details, papers, batch
+
+## 13. Key References
 - Implementation plan: `static/PAPERLENS_MASTER_PLAN.md`
 - Learning plan overview: `static/learning-plan/LEARNING_PLAN_OVERVIEW.md`
 - Phase plans: `static/learning-plan/PHASE[1-4]_*.md`

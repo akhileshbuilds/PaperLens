@@ -288,12 +288,18 @@ App
 
 | Field | Detail |
 |---|---|
-| API | Semantic Scholar Graph API v1 |
+| API | Semantic Scholar Academic Graph API v1 |
 | Base URL | `https://api.semanticscholar.org/graph/v1` |
 | Coverage | 200M+ papers, all disciplines |
-| Rate Limit | 1 req/s (unauth) / 10 req/s (with API key) |
-| Auth | Optional `x-api-key` header (free) |
-| Key Endpoints | `/paper/search`, `/paper/{id}`, `/paper/batch` |
+| Rate Limit | 1 req/s (same with or without API key as of June 2026) |
+| Auth | Optional `x-api-key` header (free, required for higher future limits) |
+| Paper Endpoints (used) | `GET /paper/search` (relevance), `POST /paper/batch` (bulk metadata) |
+| Paper Endpoints (planned W3) | `GET /paper/{paper_id}` (single lookup), `GET /paper/search/bulk` (token-paginated, boolean queries) |
+| Paper Endpoints (planned W7) | `GET /paper/{paper_id}/citations`, `GET /paper/{paper_id}/references` |
+| Snippet Endpoint (planned W5) | `GET /snippet/search` (~500 word body-text excerpts, ranked by relevance) |
+| Author Endpoints (deferred) | `GET /author/search`, `GET /author/{id}`, `GET /author/{id}/papers`, `POST /author/batch` |
+| Other Endpoints (deferred) | `GET /paper/autocomplete`, `GET /paper/search/match` (title match) |
+| API Notes | `fields` is a comma-separated query param (not body). Batch: max 500 IDs, 10 MB, 9999 citations. Search: max 1000 results (use `/search/bulk` for more). `paperId` (string) and `corpusId` (int64) are two identifiers for each paper. |
 
 ---
 
@@ -466,8 +472,8 @@ No frontend work. Backend foundation needed first.
 | 2 | `src/services/pdf_parser/docling.py` | Docling wrapper (parse, extract text/sections/tables, OCR fallback) | ❌ |
 | 3 | `src/services/pdf_parser/parser.py` | PDFParserService (parse_pdf, validate_pdf, configurable max_pages/OCR) | ❌ |
 | 4 | `src/services/pdf_parser/factory.py` | make_pdf_parser_service() | ❌ |
-| 5 | `src/services/semantic_scholar/client.py` | S2 API client: search_papers, get_paper, get_papers_batch, get_citations, get_references, download_pdf, rate_limit | ❌ |
-| 6 | `src/services/semantic_scholar/factory.py` | make_s2_client() | ❌ |
+| 5 | `src/services/semantic_scholar/client.py` | S2 API client: search_papers, get_papers_batch, download_pdf, rate_limit (get_paper, get_citations, get_references added in W3/W7) | ✅ |
+| 6 | `src/services/semantic_scholar/factory.py` | make_semantic_scholar_client() | ✅ |
 | 7 | `src/services/metadata_fetcher.py` | Pipeline orchestrator: S2 → download → parse → store, concurrent with semaphores | ❌ |
 
 **Implementation details:**
@@ -549,6 +555,32 @@ No frontend work. Backend foundation needed first.
 
 ---
 
+### v0.2.1 Patch — S2 API Bug Fixes & Corrections (before Week 3)
+
+> **Context**: During a thorough review of the Semantic Scholar API documentation (June 2026), several gaps and bugs were discovered in the v0.2.0 implementation. These are fixes to existing code, not new features.
+
+#### Zone 1 — Why this patch matters
+
+The v0.2.0 ingestion pipeline works, but it leaves data on the table. Specifically:
+- The `doi` column in the DB is always null because we never request the `externalIds` field that contains DOIs, ArXiv IDs, PubMed IDs, etc. This is a data integrity gap — we defined the schema to store DOIs but never wired the API field that provides them.
+- The `fieldsOfStudy` filter is defined in config but never passed through the pipeline to the S2 API, meaning we ingest papers from all fields regardless of our config. This is a bug — the setting exists, the param is built in `search_papers()`, but the orchestrator never passes the value.
+- We download PDFs for all open-access papers but don't pre-filter the search query to only return papers with PDFs. This wastes API calls and rate-limit budget.
+
+These are the kind of "quiet bugs" an interviewer probes for — *"How do you know your pipeline is working correctly?"* A pipeline that silently ignores its own config is worse than one that crashes, because you don't notice.
+
+#### Tasks
+
+| # | Fix | File(s) | Detail |
+|---|-----|---------|--------|
+| 1 | Add `externalIds` to requested fields | `src/settings/config.py`, `src/schemas/semantic_scholar/paper.py` | Add `externalIds` to `paper_fields`. Map `externalIds.DOI` → `doi` column. Also exposes ArXiv ID, PMID, ACL ID, MAG ID for future use. |
+| 2 | Pass `fieldsOfStudy` filter in pipeline | `src/services/metadata_fetcher.py` | Wire `settings.fields_of_study` through to `client.search_papers(fields_of_study=...)` |
+| 3 | Add `openAccessPdf` pre-filter | `src/services/semantic_scholar/client.py` | Add optional `open_access_only: bool` param to `search_papers()`. When true, include `openAccessPdf` in query params (no value needed, presence is sufficient). |
+| 4 | Documentation corrections | `static/PAPERLENS_MASTER_PLAN.md`, `static/contexts/SESSION_CONTEXT.md` | Fix rate limit (1 req/s not 10), update endpoint inventory, remove references to unbuilt methods |
+
+**Version**: v0.2.1 — tag after all 4 fixes pass tests.
+
+---
+
 ## 9. Phase 2 — MLOps & Search (CW 5-8)
 
 ### Phase 2 Deliverables
@@ -565,9 +597,20 @@ No frontend work. Backend foundation needed first.
 
 ### Calendar Week 5
 
-#### Track A — Backend Week 3: Keyword Search (BM25)
+#### Track A — Backend Week 3: Keyword Search (BM25) + S2 API Expansion
 
 > **Goal**: Production BM25 search with filtering, highlighting, pagination, multi-field boosted scoring.
+> Also: expand S2 client with single paper lookup, bulk search, and pass-through search filters.
+
+##### Zone 1 — Why expand the S2 client now?
+
+**Single paper lookup (`GET /paper/{paper_id}`)**: When a user clicks a search result and wants full details, or when the system needs to resolve a paper by DOI/ArXiv ID, you need to fetch one paper by its identifier. This is the most basic CRUD operation — and it supports multiple ID types (S2 SHA, `DOI:...`, `ARXIV:...`, `PMID:...`, `CorpusId:...`, `URL:...`), making it the universal resolver.
+
+**Bulk search (`GET /paper/search/bulk`)**: Your current `GET /paper/search` caps at 1000 results and uses offset pagination. The bulk endpoint removes that ceiling (up to 10M papers), uses token-based pagination (no skipping problem), supports boolean query syntax (`+`, `|`, `-`, `""`, `~N`), and allows sorting by `publicationDate` or `citationCount`. For daily ingestion of large result sets, this is essential.
+
+**Search filters**: The S2 API already supports filtering by `year`, `venue`, `publicationTypes`, `fieldsOfStudy`, `minCitationCount`, `publicationDateOrYear`, and `openAccessPdf`. Right now you send none of these. Wiring them means your search endpoint can offer real filtering, and your ingestion pipeline can be more targeted (e.g., "only Conference papers from 2023+ with ≥10 citations").
+
+*Interview angle*: "How does your ingestion handle growing datasets?" → Token pagination + bulk endpoint. "How do you handle different paper ID formats?" → Universal resolver via `GET /paper/{paper_id}`.
 
 | # | File | Purpose | Status |
 |---|---|---|---|
@@ -580,6 +623,16 @@ No frontend work. Backend foundation needed first.
 | 7 | `tests/unit/services/test_opensearch_query_builder.py` | Query builder tests | ❌ |
 | 8 | `tests/api/routers/test_hybrid_search.py` | Search endpoint tests | ❌ |
 | 9 | `tests/unit/schemas/test_search.py` | Schema validation tests | ❌ |
+| 10 | `src/services/semantic_scholar/client.py` | Add `get_paper(paper_id, fields)` — `GET /paper/{paper_id}`. Supports S2 SHA, `DOI:...`, `ARXIV:...`, `PMID:...`, `CorpusId:...`, `URL:...` | ❌ |
+| 11 | `src/services/semantic_scholar/client.py` | Add `search_papers_bulk(query, fields, token, sort, filters)` — `GET /paper/search/bulk`. Token-based pagination, boolean query syntax, sort by publicationDate/citationCount | ❌ |
+| 12 | `src/schemas/api/search.py` | Extend `SearchFilters` with `year`, `venue`, `publication_types`, `min_citation_count`, `publication_date_or_year`, `open_access_pdf` — matching S2 API filter params | ❌ |
+| 13 | `src/services/semantic_scholar/client.py` | Wire all search filter params (`year`, `venue`, `publicationTypes`, `fieldsOfStudy`, `minCitationCount`, `publicationDateOrYear`, `openAccessPdf`) into `search_papers()` and `search_papers_bulk()` | ❌ |
+| 14 | `tests/unit/services/test_semantic_scholar_client.py` | Add tests for get_paper (success, 404, multiple ID types), search_papers_bulk (token pagination, boolean query, sort, filters) | ❌ |
+
+**S2 API implementation details (Week 3):**
+- `GET /paper/{paper_id}`: Path param supports multiple ID formats. Returns single paper object (not wrapped in `{data: [...]}`). 404 if not found.
+- `GET /paper/search/bulk`: Token-based pagination — first call returns `{total, token, data: [...]}`. Subsequent calls include `token=` param. Up to 1000 per call, 10M total. Supports boolean query syntax: `+` (AND), `|` (OR), `-` (NOT), `""` (phrase), `*` (prefix), `~N` (fuzzy/proximity). No nested data (citations/references).
+- Filter params: All are query params with string values. `openAccessPdf` is a presence-only flag (no value). `publicationDateOrYear` uses format `startDate:endDate` (either optional). `sort` uses format `field:order` (e.g., `citationCount:desc`).
 
 #### Track B — Frontend Week 2: API Integration & Health Dashboard
 
@@ -661,9 +714,22 @@ No frontend work. Backend foundation needed first.
 
 ### Calendar Week 7
 
-#### Track A — Backend Week 5 (Part 1): RAG System
+#### Track A — Backend Week 5 (Part 1): RAG System + S2 Snippet API
 
 > **Goal**: Full RAG pipeline — retrieve chunks, LLM answer with citations, streaming.
+> Also: integrate S2 Snippet Text API as a complementary retrieval source.
+
+##### Zone 1 — Why add the Snippet Text API here?
+
+The Snippet API (`GET /snippet/search`) solves a specific problem your RAG pipeline will hit: not all papers have PDFs, and even for those that do, PDF parsing (Docling) is slow, brittle, and happens asynchronously in Airflow. This means when a user asks a question, your retrieval only covers papers whose PDFs have already been downloaded and parsed.
+
+The Snippet API gives you **instant access to body-text passages** for papers in the S2 corpus — no PDF download, no parsing, no waiting for Airflow. It returns `{snippet: "...", paper: {...}, score: ...}` results ranked by relevance, with the snippet text being 1-2 sentence excerpts from the full paper body.
+
+**How it fits the RAG pipeline**: Use Snippet API as a **fallback/complementary retrieval path**. Your primary path is OpenSearch (chunks from parsed PDFs + embeddings). If a query returns insufficient chunks from OpenSearch (e.g., fewer than `top_k`), backfill from Snippet API. This gives your system much broader coverage without sacrificing the quality of locally-parsed chunks.
+
+**Rate limit reality**: At 1 req/s, you can't use this for bulk indexing. But for real-time user queries (one search per question), it's perfect. One Snippet API call returns up to 100 results — more than enough to supplement a single RAG query.
+
+*Interview angle*: "How do you handle papers without parsed PDFs?" → "We have a two-tier retrieval strategy: local OpenSearch for high-quality parsed chunks, and S2 Snippet API for breadth-of-coverage fallback. The agent decides when to invoke the fallback based on chunk sufficiency."
 
 | # | File | Purpose | Status |
 |---|---|---|---|
@@ -673,6 +739,16 @@ No frontend work. Backend foundation needed first.
 | 4 | `src/services/ollama/factory.py` | make_ollama_client() (LRU cached) | ❌ |
 | 5 | `src/schemas/api/ask.py` | AskRequest (query 1-1000, top_k 1-10, use_hybrid, model, fields_of_study), AskResponse, FeedbackRequest/Response | ❌ |
 | 6 | `src/routers/ask.py` | POST /ask (standard RAG), POST /stream (SSE streaming), shared _prepare_chunks_and_sources() | ❌ |
+| 7 | `src/services/semantic_scholar/client.py` | Add `search_snippets(query, fields, limit)` — `GET /snippet/search`. Returns `{snippets: [{snippet, paper, score}]}`. Query param `query` required, optional `fields` for paper sub-fields, `limit` (default 100). | ❌ |
+| 8 | `src/schemas/semantic_scholar/snippet.py` | `SnippetResult(snippet: str, paper: PaperSummary, score: float)`, `SnippetSearchResponse(snippets: list[SnippetResult])` | ❌ |
+| 9 | `src/services/rag/retriever.py` | Two-tier retrieval: OpenSearch primary → Snippet API fallback when chunk count < top_k. Merge and deduplicate by paper_id. | ❌ |
+| 10 | `tests/unit/services/test_snippet_search.py` | Snippet API client tests (success, empty results, rate limit, dedup with local chunks) | ❌ |
+
+**Snippet API details:**
+- Endpoint: `GET https://api.semanticscholar.org/snippet/search`
+- Query params: `query` (required), `fields` (optional, for paper sub-fields), `limit` (optional, max 100)
+- Response: `{snippets: [{snippet: "...", paper: {paperId, ...}, score: 0.95}]}`
+- Returns body-text passages from S2 corpus papers. Not all papers have snippets.
 
 #### Track B — Frontend Week 3 (Finish)
 
@@ -935,9 +1011,29 @@ No frontend work. Backend foundation needed first.
 
 ### Calendar Week 13
 
-#### Track A — Backend Week 7: Agentic RAG (LangGraph) & Telegram Bot
+#### Track A — Backend Week 7: Agentic RAG (LangGraph), S2 Citation Graph & Telegram Bot
 
 > **Goal**: Intelligent agent that decides when/how to retrieve, grades relevance, rewrites queries, transparent reasoning.
+> Also: integrate S2 citation/reference endpoints as agent tools for citation graph exploration.
+
+##### Zone 1 — Why add citation/reference endpoints here (not earlier)?
+
+**The timing is intentional.** Citations and references are relational data — Paper A cites Paper B. Without an agent to decide *when* to fetch them, you'd need to bulk-fetch citations for every ingested paper, which is:
+1. **Rate-limit prohibitive**: At 1 req/s, fetching citations for 1000 papers = 1000 seconds (16+ minutes) just for citations, and that's per-day if you re-ingest.
+2. **Storage-heavy**: A single paper can have 500+ citations. Bulk-storing all of them creates a massive graph you may never query.
+3. **Low-signal**: Most citations are irrelevant to a user's actual question.
+
+**On-demand fetching via agent tools** is the right pattern here. When a user asks "What papers build on [Paper X]?", the agent recognizes this as a citation-graph question, calls `GET /paper/{paper_id}/citations`, and presents the results. The agent can also chain: "Find papers about X" → retrieve → "What do their citations have in common?" → fetch citations for top results → synthesize.
+
+**Two endpoints to add:**
+- `GET /paper/{paper_id}/citations` — Papers that cite this paper (who built on this work?)
+- `GET /paper/{paper_id}/references` — Papers this paper cites (what foundations does it build on?)
+
+Both support pagination (`offset`, `limit` up to 1000) and `fields` for the citing/referenced paper. They return `{offset, next, data: [{citingPaper/citedPaper: {...}, contexts: [...], intents: [...], isInfluential: bool}]}`.
+
+**The `contexts` and `intents` fields are gold** — `contexts` gives you the exact sentences where paper A cites paper B, and `intents` classifies the citation purpose (methodology, background, result comparison). This is metadata no PDF parser can extract.
+
+*Interview angle*: "Why not pre-fetch all citations?" → Rate limit + storage cost. "How does the agent use citations?" → Tool-based on-demand fetching with intent classification. "What's the data model?" → Citation table with `citing_paper_id`, `cited_paper_id`, `contexts[]`, `intents[]`, `is_influential`.
 
 | # | File | Purpose | Status |
 |---|---|---|---|
@@ -959,6 +1055,20 @@ No frontend work. Backend foundation needed first.
 | 16 | `src/routers/agentic_ask.py` | POST /ask-agent endpoint | ❌ |
 | 17 | `src/services/telegram/bot.py` | Telegram bot interface | ❌ |
 | 18 | `src/services/telegram/factory.py` | make_telegram_bot() | ❌ |
+| 19 | `src/services/semantic_scholar/client.py` | Add `get_paper_citations(paper_id, fields, offset, limit)` — `GET /paper/{paper_id}/citations`. Returns paginated list of citing papers with contexts, intents, isInfluential. | ❌ |
+| 20 | `src/services/semantic_scholar/client.py` | Add `get_paper_references(paper_id, fields, offset, limit)` — `GET /paper/{paper_id}/references`. Same structure as citations but for referenced papers. | ❌ |
+| 21 | `src/schemas/semantic_scholar/citation.py` | `CitationEdge(citingPaper/citedPaper: PaperSummary, contexts: list[str], intents: list[str], isInfluential: bool)`, `CitationResponse(offset, next, data: list[CitationEdge])` | ❌ |
+| 22 | `src/models/citation.py` | Citation ORM: `citing_paper_id` FK, `cited_paper_id` FK, `contexts` (JSON), `intents` (JSON), `is_influential` (bool), `direction` (enum: 'cites'/'cited_by'). Alembic migration. | ❌ |
+| 23 | `src/services/agents/tools.py` | Add `create_citation_tool()`: @tool get_citations(paper_id, direction) → fetch from S2 API → cache in DB → return formatted results. Agent decides when to invoke. | ❌ |
+| 24 | `tests/unit/services/test_citation_tools.py` | Citation/reference client tests + agent tool tests | ❌ |
+
+**S2 Citation API details (Week 7):**
+- `GET /paper/{paper_id}/citations`: Returns papers that cite the given paper. Paginated (`offset`, `limit` max 1000). Response: `{offset, next, data: [{citingPaper: {...}, contexts: ["..."], intents: ["methodology", "background"], isInfluential: true}]}`.
+- `GET /paper/{paper_id}/references`: Returns papers cited by the given paper. Same response shape but with `citedPaper` instead of `citingPaper`.
+- `contexts`: Array of verbatim citation sentences from the citing paper's body text. **This is unique data you can't get from PDFs without NLP.**
+- `intents`: S2-classified citation purpose. Values: `methodology`, `background`, `result_comparison`, `extension`, `future_work`.
+- `isInfluential`: S2's binary classifier for whether this citation is substantive (not just a passing mention).
+- Pagination: `next` field is the offset for the next page; if absent, no more pages.
 
 #### Track B — Frontend Week 6 (Finish)
 
@@ -986,12 +1096,12 @@ No frontend work. Backend foundation needed first.
 
 | # | File | Purpose | Status |
 |---|---|---|---|
-| 19 | `tests/unit/services/agents/test_agentic_rag.py` | Agent service tests | ❌ |
-| 20 | `tests/unit/services/agents/test_models.py` | Model tests | ❌ |
-| 21 | `tests/unit/services/agents/test_nodes.py` | Node tests | ❌ |
-| 22 | `tests/unit/services/agents/test_tools.py` | Tool tests | ❌ |
-| 23 | `tests/api/routers/test_agentic_ask.py` | Endpoint tests | ❌ |
-| 24 | `tests/unit/services/test_telegram.py` | Telegram tests | ❌ |
+| 25 | `tests/unit/services/agents/test_agentic_rag.py` | Agent service tests | ❌ |
+| 26 | `tests/unit/services/agents/test_models.py` | Model tests | ❌ |
+| 27 | `tests/unit/services/agents/test_nodes.py` | Node tests | ❌ |
+| 28 | `tests/unit/services/agents/test_tools.py` | Tool tests | ❌ |
+| 29 | `tests/api/routers/test_agentic_ask.py` | Endpoint tests | ❌ |
+| 30 | `tests/unit/services/test_telegram.py` | Telegram tests | ❌ |
 
 #### Track B — No Frontend Work
 
