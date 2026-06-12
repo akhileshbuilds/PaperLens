@@ -89,6 +89,7 @@ class SemanticScholarSettings(BaseConfigSettings):
             "referenceCount",
             "citationCount",
             "tldr",
+            "externalIds",
         ]
     )
 
@@ -149,8 +150,10 @@ class Settings(BaseConfigSettings):
         """
         Validate the database URL. The app should not start if the URL is invalid to prevent runtime errors.
         """
+
         if not (value.startswith("postgresql://") or value.startswith("postgresql+asyncpg://")):
             raise ValueError("Invalid database URL. It must start with 'postgresql://' or 'postgresql+asyncpg://'")
+
         return value
 
 

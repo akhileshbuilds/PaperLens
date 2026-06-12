@@ -90,6 +90,7 @@ class MetadataFetcherService:
                 fields=self.s2_settings.paper_fields,
                 fields_of_study=self.s2_settings.fields_of_study,
                 limit=self.s2_settings.max_results,
+                open_access_only=True,
             )
 
             stats["papers_fetched"] = len(papers)
@@ -192,6 +193,7 @@ class MetadataFetcherService:
             "pdf_url": pdf_url,
             "reference_count": paper.reference_count,
             "citation_count": paper.citation_count,
+            "doi": paper.external_ids.get("DOI") if paper.external_ids else None,
             "tldr": tldr_text,
         }
 
