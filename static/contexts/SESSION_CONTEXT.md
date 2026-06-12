@@ -1,7 +1,7 @@
 # PaperLens — Complete Session Context
 
 > **Purpose**: Attach this file when starting a new conversation to provide full project context.
-> **Last updated**: June 6, 2026
+> **Last updated**: June 7, 2026
 
 ---
 
@@ -102,11 +102,11 @@ K8s (Minikube → GKE), Helm charts, GitHub Actions CI/CD, Terraform (GCP IaC), 
 |------|-------|--------|
 | 1 | Infrastructure & Project Skeleton | ✅ Complete (v0.1.0) |
 | 2 | Data Ingestion (Semantic Scholar + Docling + Airflow) | ✅ Complete (v0.2.0) |
-| 2.1 | **S2 API Bug Fixes** (fieldsOfStudy wiring, externalIds, openAccessPdf filter, doc fixes) | 🟡 Planned (v0.2.1) |
-| 3 | Keyword Search (BM25) + **S2 API Expansion** (get_paper, search_bulk, search filters) | Not started |
+| 2.1 | **S2 API Bug Fixes** (fieldsOfStudy wiring, externalIds, openAccessPdf filter, doc fixes) | ✅ Complete (v0.2.1) |
+| 3 | Keyword Search (BM25) + **S2 API Expansion** + **Event-Driven Architecture** (in-process EventBus) | Not started |
 | 4 | Hybrid Search (Chunking + Embeddings + RRF) | Not started |
 | 5 | RAG System + **S2 Snippet Text API** (two-tier retrieval fallback) | Not started |
-| 6 | Observability & Caching (Langfuse + Redis) | Not started |
+| 6 | Observability & Caching (Langfuse + Redis) + **EDA Graduation** (Redis Streams) | Not started |
 | 7 | Agentic RAG (LangGraph) + **S2 Citation/Reference endpoints** (agent tools) & Telegram Bot | Not started |
 | 8 | PaperLens Extensions (Synthesis, Contradiction, Critic, Memory) | Not started |
 
@@ -184,7 +184,7 @@ All three tracks run in parallel. Each calendar week has work from 2-3 tracks.
 
 ---
 
-## 7b. Week 2 Progress (as of May 30, 2026) — ✅ Complete (v0.2.0)
+## 7b. Week 2 Progress (as of May 30, 2026) — ✅ Complete (v0.2.0) + v0.2.1 patch (June 12, 2026)
 
 ### Completed:
 1. `src/settings/config.py` — Added SemanticScholarSettings (env_prefix="SEMANTIC_SCHOLAR__"), PDFParserSettings (env_prefix="PDF_PARSER__"), wired into Settings
@@ -209,7 +209,13 @@ All three tracks run in parallel. Each calendar week has work from 2-3 tracks.
 19. `tests/unit/services/test_pdf_parser.py` — 7 tests: file not found, parse success, Docling returns None, to_thread delegation, empty file, missing header, oversized file
 20. `tests/unit/services/test_metadata_fetcher.py` — 9 tests: no papers, search fails, full pipeline, paper without PDF, download failure; `_download_and_parse_pdf` (4 direct cases)
 
-**24 unit tests, 0 failures, 0 warnings**
+**v0.2.1 patch (June 12, 2026)**:
+21. `src/settings/config.py` — Added `externalIds` to `paper_fields` list
+22. `src/schemas/semantic_scholar/paper.py` — Replaced `doi` field with `external_ids: dict[str, str]` (`alias="externalIds"`); `doi` now lives in `PaperBase`/`PaperCreate` only
+23. `src/services/metadata_fetcher.py` — Wired `fields_of_study=self.s2_settings.fields_of_study` and `open_access_only=True` in `search_papers()` call; `doi` extracted via `paper.external_ids.get("DOI")`
+24. `src/services/semantic_scholar/client.py` — Fixed `openAccessPdf` param (was `openAccess`; presence-only flag, empty string value)
+
+**27 unit tests, 0 failures, 0 warnings**
 
 ---
 
@@ -282,11 +288,11 @@ All three tracks run in parallel. Each calendar week has work from 2-3 tracks.
 | `POST /paper/batch` (fields) | — | 🟡 Planned | W3 |
 | Author endpoints (4) | — | ⏳ Deferred | Post-W8 |
 
-**Bugs found in v0.2.0 (to fix in v0.2.1)**:
-1. `fieldsOfStudy` filter defined in `SemanticScholarSettings` but **never passed** through `MetadataFetcherService` to `search_papers()` — config is silently ignored
-2. `externalIds` not in requested `paper_fields` → `doi` DB column is always null despite having the column
-3. No `openAccessPdf` pre-filter on search — wastes API calls downloading papers that don't have PDFs
-4. MASTER_PLAN listed `get_paper()`, `get_citations()`, `get_references()` as Week 2 tasks — they were never built (doc corrected)
+**Bugs fixed in v0.2.1 (June 12, 2026)** ✅:
+1. `fieldsOfStudy` — now wired from settings through `MetadataFetcherService` to `search_papers(fields_of_study=...)`
+2. `externalIds` — added to `paper_fields`; `SemanticScholarPaper.external_ids` captures the dict; `doi` extracted via `.get("DOI")` in `_build_paper_create()`
+3. `openAccessPdf` pre-filter — `params["openAccessPdf"] = ""` (presence-only flag); `open_access_only=True` always passed from fetcher
+4. MASTER_PLAN corrected — rate limit (1 req/s), endpoint inventory, unbuilt method references removed
 
 **Key S2 API facts for future implementation**:
 - `GET /paper/{paper_id}`: Supports multiple ID formats: S2 SHA, `DOI:...`, `ARXIV:...`, `PMID:...`, `CorpusId:...`, `URL:...`
@@ -426,18 +432,47 @@ PDF_PARSER__DO_TABLE_STRUCTURE=true
 - Repository pattern for data access
 - Factory pattern for service creation
 - Dependency injection via FastAPI (Annotated + Depends)
+- Event-driven architecture (publish/subscribe) for ingestion → indexing decoupling
 
-## 11. Skills Deferred (Conceptual Awareness for Interviews)
+## 11. Event-Driven Architecture (EDA)
+
+### Why EDA?
+`MetadataFetcherService` orchestrates search → download → parse → store. Without events, every new downstream consumer (OpenSearch indexing, embedding generation, cache warming) would be another direct call added to the orchestrator — turning it into a god object. EDA decouples producers from consumers: the fetcher publishes `PaperIngested`, and subscribers react independently.
+
+### Graduated Approach
+- **Week 3 — In-process EventBus**: `asyncio.Queue`-backed. `EventBus(ABC)` with `publish()` / `subscribe()`. Pydantic event models (`BaseEvent` → `PaperIngested`, `PaperIndexed`). Handlers are async callables. Airflow creates the bus, registers handlers, runs pipeline — events are consumed within the same `asyncio.run()`. Zero infrastructure overhead.
+- **Week 6 — Redis Streams graduation**: Redis arrives for caching → reuse for event streaming. `RedisStreamEventBus(EventBus)` uses `XADD` / `XREADGROUP` / `XACK`. Same interface — publishers and subscribers don't change. Adds: event persistence, cross-process communication, consumer groups, dead-letter queue.
+
+### Key Decisions
+- **Not Kafka/RabbitMQ**: Scale doesn't justify it (hundreds of papers/day, not millions of events/second)
+- **Events are Pydantic models**: Consistent with codebase, clean JSON serialization for Redis Streams
+- **Event code lives in `src/events/`**: Infrastructure-level (like `src/db/`), not a service
+- **Request-response stays for API endpoints**: `POST /ask`, `POST /hybrid-search`, agent tool calls — user needs a response now, events don't fit
+- **Eventual consistency accepted**: Paper appears in Postgres before OpenSearch. API handles this gracefully.
+
+### Event Flow (Week 3)
+```
+MetadataFetcherService:
+  search → download → parse → PaperRepository.upsert()
+  → event_bus.publish(PaperIngested(paper_id, s2_id, has_pdf, chunk_count))
+
+OpenSearchIndexHandler.on(PaperIngested) → index_paper()   # W3
+EmbeddingHandler.on(PaperIngested) → embed_chunks()        # W4 (no fetcher change)
+SnippetWarmer.on(PaperIngested) → warm_cache()              # W5 (no fetcher change)
+```
+
+## 12. Skills Deferred (Conceptual Awareness for Interviews)
 KServe, Seldon Core, NVIDIA Triton, Ray Serve, Kubeflow, Kafka/RabbitMQ, Istio/Envoy, Vault, CUDA, Sigstore, Feast, Great Expectations
 
-## 12. S2 API Expansion Roadmap
+## 13. S2 API Expansion Roadmap
 
-### v0.2.1 Patch (before Week 3)
+### v0.2.1 Patch ✅ Complete (June 12, 2026)
 Bug fixes only — no new features:
-- Fix `fieldsOfStudy` not passed through pipeline (`metadata_fetcher.py`)
-- Add `externalIds` to requested fields → populate `doi` column
-- Add `openAccessPdf` search pre-filter
+- Fixed `fieldsOfStudy` not passed through pipeline (`metadata_fetcher.py`)
+- Added `externalIds` to requested fields → `doi` column now populated
+- Added `openAccessPdf` search pre-filter (presence-only flag)
 - Documentation corrections (rate limit, endpoint inventory)
+- 27 unit tests passing (up from 24)
 
 ### Week 3 Additions
 - `get_paper(paper_id)` — universal paper resolver (supports DOI, ArXiv, PMID, URL, etc.)
@@ -456,7 +491,7 @@ Bug fixes only — no new features:
 ### Deferred (Post-Week 8)
 - Author endpoints (4 total): search, details, papers, batch
 
-## 13. Key References
+## 14. Key References
 - Implementation plan: `static/PAPERLENS_MASTER_PLAN.md`
 - Learning plan overview: `static/learning-plan/LEARNING_PLAN_OVERVIEW.md`
 - Phase plans: `static/learning-plan/PHASE[1-4]_*.md`

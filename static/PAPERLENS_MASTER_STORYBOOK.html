@@ -572,9 +572,9 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
   <div class="arch">┌──────────────────┐    ┌─────────────────────────┐    ┌───────────────────┐
 │    Data Source    │    │  Data Processing (DAG)  │    │     Storage       │
 │ Semantic Scholar  │───▶│  Airflow: Fetch → Parse │───▶│ PostgreSQL (meta) │
-│       API        │    │  → Chunk → Embed → Index │    │ OpenSearch (search)│
-└──────────────────┘    └─────────────────────────┘    └───────────────────┘
-                                                              │
+│       API        │    │  → Store → EDA pub/sub  │───▶│ OpenSearch (search)│
+└──────────────────┘    │  PaperIngested (W3+)    │    └───────────────────┘
+                        └─────────────────────────┘          │
 ┌──────────────────┐    ┌─────────────────────────┐           │
 │     Clients      │    │      API Layer          │◀──────────┘
 │  React Frontend  │◀──▶│  FastAPI + Routers      │
@@ -753,8 +753,9 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
 
   <!-- CW5 -->
   <div class="sec sec-light" style="color:#4ECDC4">Calendar Week 5</div>
-  <div style="font-size:11px;color:#747480;margin-bottom:8px"><span class="trk trk-a">Track A</span> Backend W3: BM25 Search — 9 files</div>
+  <div style="font-size:11px;color:#747480;margin-bottom:8px"><span class="trk trk-a">Track A</span> Backend W3: BM25 Search + S2 Expansion + EDA — 23 files</div>
   <table class="ftbl ftbl-light" data-sync="backend:bw3:0:2"><tr><th>File</th><th>Purpose</th><th>St</th></tr>
+    <tr><td colspan="3" style="background:#EFF7F6;color:#2D9C8C;font-size:10px;font-weight:600;padding:3px 8px;letter-spacing:0.4px">BM25 Search (tasks 1–9)</td></tr>
     <tr><td>opensearch/index_config_hybrid.py</td><td>Index mapping (text+keyword+vector, boosts, analyzer)</td><td class="s-todo">❌</td></tr>
     <tr><td>opensearch/query_builder.py</td><td>BM25 query DSL (multi-match, filters, highlights)</td><td class="s-todo">❌</td></tr>
     <tr><td>opensearch/client.py</td><td>OpenSearch client (health, indices, search)</td><td class="s-todo">❌</td></tr>
@@ -762,6 +763,22 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
     <tr><td>schemas/api/search.py</td><td>HybridSearchRequest, SearchHit, SearchResponse</td><td class="s-todo">❌</td></tr>
     <tr><td>routers/hybrid_search.py</td><td>POST /hybrid-search</td><td class="s-todo">❌</td></tr>
     <tr><td>3 test files</td><td>Query builder, endpoint, schema tests</td><td class="s-todo">❌</td></tr>
+    <tr><td colspan="3" style="background:#EFF7F6;color:#2D9C8C;font-size:10px;font-weight:600;padding:3px 8px;letter-spacing:0.4px">S2 API Expansion (tasks 10–14)</td></tr>
+    <tr><td>semantic_scholar/client.py</td><td>Add get_paper(paper_id) — universal resolver: S2 SHA, DOI:, ARXIV:, PMID:, CorpusId:, URL:</td><td class="s-todo">❌</td></tr>
+    <tr><td>semantic_scholar/client.py</td><td>Add search_papers_bulk() — token-based pagination (10M cap), boolean query syntax, sort by date/citations</td><td class="s-todo">❌</td></tr>
+    <tr><td>schemas/api/search.py</td><td>Extend SearchFilters: year, venue, publication_types, min_citation_count, publication_date_or_year, open_access_pdf</td><td class="s-todo">❌</td></tr>
+    <tr><td>semantic_scholar/client.py</td><td>Wire all S2 filter params into search_papers() + search_papers_bulk()</td><td class="s-todo">❌</td></tr>
+    <tr><td>tests/unit/services/test_semantic_scholar_client.py</td><td>Tests: get_paper (success, 404, multiple ID types), search_papers_bulk (token pagination, boolean query, sort, filters)</td><td class="s-todo">❌</td></tr>
+    <tr><td colspan="3" style="background:#EFF7F6;color:#2D9C8C;font-size:10px;font-weight:600;padding:3px 8px;letter-spacing:0.4px">Event-Driven Architecture (tasks 15–23)</td></tr>
+    <tr><td>events/__init__.py</td><td>Package init, re-export EventBus, BaseEvent</td><td class="s-todo">❌</td></tr>
+    <tr><td>events/base.py</td><td>BaseEvent(BaseModel) — event_id (UUID), timestamp (datetime), event_type (str). Pydantic for clean JSON serialization → Redis Streams in W6.</td><td class="s-todo">❌</td></tr>
+    <tr><td>events/types.py</td><td>PaperIngested(BaseEvent): paper_id, s2_paper_id, has_pdf, chunk_count. PaperIndexed(BaseEvent): emitted after OpenSearch indexing.</td><td class="s-todo">❌</td></tr>
+    <tr><td>events/bus.py</td><td>EventBus(ABC): publish/subscribe/start/stop. InProcessEventBus — asyncio.Queue-backed, handlers dispatched via asyncio.gather().</td><td class="s-todo">❌</td></tr>
+    <tr><td>events/handlers.py</td><td>OpenSearchIndexHandler — subscribes to PaperIngested, calls OpenSearchClient.index_paper(). First real subscriber.</td><td class="s-todo">❌</td></tr>
+    <tr><td>events/factory.py</td><td>make_event_bus() → InProcessEventBus (W3). Switches to RedisStreamEventBus in W6.</td><td class="s-todo">❌</td></tr>
+    <tr><td>services/metadata_fetcher.py</td><td>Refactor: inject EventBus via constructor. After upsert, publish PaperIngested. Remove any direct OpenSearch calls from fetcher.</td><td class="s-todo">❌</td></tr>
+    <tr><td>tests/unit/events/test_event_bus.py</td><td>InProcessEventBus: publish triggers handler, multiple subscribers, handler error doesn't crash bus, unsubscribe</td><td class="s-todo">❌</td></tr>
+    <tr><td>tests/unit/events/test_handlers.py</td><td>OpenSearchIndexHandler: receives PaperIngested, calls index_paper() with correct args</td><td class="s-todo">❌</td></tr>
   </table>
   <div style="font-size:11px;color:#747480;margin:12px 0 8px"><span class="trk trk-b">Track B</span> FE W2: Health Dashboard — 8 files</div>
   <table class="ftbl ftbl-light"><tr><th>#</th><th>File</th><th>Purpose</th><th>St</th></tr>
@@ -878,14 +895,20 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
   <div style="display:flex;gap:12px;margin-bottom:16px"><div style="flex:1"><div style="font-size:10px;color:#A0B4C8">Phase 3 Progress</div><div class="prog-wrap"><div class="prog-bar p-orange" style="width:0%"></div></div></div><div style="font-size:11px;color:#F59E0B;font-weight:600;padding-top:12px">0%</div></div>
 
   <div class="sec sec-teal">CW 9: Observability + Terraform</div>
-  <div style="font-size:11px;color:#A0B4C8;margin-bottom:8px"><span class="trk trk-a">Track A</span> Backend W6 Part 1: Observability &amp; Caching — 5 files</div>
+  <div style="font-size:11px;color:#A0B4C8;margin-bottom:8px"><span class="trk trk-a">Track A</span> Backend W6 Part 1: Observability, Caching &amp; EDA Graduation — 8 files</div>
   <table class="ftbl"><tr><th>#</th><th>File</th><th>Purpose</th><th>St</th></tr>
     <tr><td>1</td><td>src/services/langfuse/client.py</td><td>LangfuseTracer: callbacks, trace, graceful disable</td><td class="s-todo">❌</td></tr>
     <tr><td>2</td><td>src/services/langfuse/tracer.py</td><td>RAGTracer: per-stage context managers</td><td class="s-todo">❌</td></tr>
     <tr><td>3</td><td>src/services/langfuse/factory.py</td><td>make_langfuse_tracer() (LRU cached)</td><td class="s-todo">❌</td></tr>
     <tr><td>4</td><td>src/services/cache/client.py</td><td>CacheClient: SHA256 key, O(1) GET/SET, TTL 6h</td><td class="s-todo">❌</td></tr>
     <tr><td>5</td><td>src/services/cache/factory.py</td><td>make_redis_client(), make_cache_client()</td><td class="s-todo">❌</td></tr>
+    <tr><td>6</td><td>src/events/redis_bus.py</td><td>RedisStreamEventBus(EventBus) — XADD/XREADGROUP/XACK, ACK on success, dead-letter after max retries. Same interface as InProcessEventBus.</td><td class="s-todo">❌</td></tr>
+    <tr><td>7</td><td>src/events/factory.py</td><td>Update make_event_bus() — return RedisStreamEventBus when Redis available, fallback to InProcessEventBus</td><td class="s-todo">❌</td></tr>
+    <tr><td>8</td><td>tests/unit/events/test_redis_bus.py</td><td>RedisStreamEventBus: publish to stream, consumer group creation, ACK on success, retry on failure, dead-letter</td><td class="s-todo">❌</td></tr>
   </table>
+  <div style="margin-top:10px;background:#1A2535;border-left:3px solid #4ECDC4;border-radius:4px;padding:10px 14px;font-size:11px;color:#A0B4C8">
+    <strong style="color:#4ECDC4">EDA Graduation (Week 6):</strong> Swap <code style="background:#0F1923;padding:1px 4px;border-radius:2px">InProcessEventBus</code> → <code style="background:#0F1923;padding:1px 4px;border-radius:2px">RedisStreamEventBus</code>. Redis is now running for caching — reuse it for event streaming. The <code style="background:#0F1923;padding:1px 4px;border-radius:2px">EventBus</code> interface stays the same; only the factory output changes. Publishers (<code style="background:#0F1923;padding:1px 4px;border-radius:2px">MetadataFetcherService</code>) and subscribers (<code style="background:#0F1923;padding:1px 4px;border-radius:2px">OpenSearchIndexHandler</code>) don't change. New capabilities: event persistence, cross-process communication (Airflow → FastAPI), consumer groups, replay/audit.
+  </div>
   <div style="font-size:11px;color:#A0B4C8;margin:12px 0 8px"><span class="trk trk-b">Track B</span> FE W4 (Finish): Polish Chat — 3 tasks</div>
   <table class="ftbl"><tr><th>#</th><th>Task</th><th>St</th></tr>
     <tr><td>1</td><td>Finish chat streaming edge cases</td><td class="s-todo">❌</td></tr>
@@ -1169,7 +1192,7 @@ START → guardrail → [in-scope?]
 <div class="slide-inner">
   <div class="badge b-teal">ENGINEERING</div>
   <h1 class="title">Design Patterns & SOLID</h1>
-  <p class="subtitle">16 patterns used across backend and frontend. Every pattern serves a specific architectural goal.</p>
+  <p class="subtitle">17 patterns used across backend and frontend. Every pattern serves a specific architectural goal.</p>
   <table class="ptbl">
     <tr><th>Pattern</th><th>Where</th><th>Why</th></tr>
     <tr><td>Factory</td><td>Every service has factory.py</td><td>Decouple construction; enable DI</td></tr>
@@ -1182,6 +1205,7 @@ START → guardrail → [in-scope?]
     <tr><td>Builder</td><td>RAGPromptBuilder, QueryBuilder</td><td>Complex object construction</td></tr>
     <tr><td>State Machine</td><td>LangGraph AgentState</td><td>Explicit workflow transitions</td></tr>
     <tr><td>Observer</td><td>Langfuse tracing throughout</td><td>Non-intrusive monitoring</td></tr>
+    <tr><td>Publish/Subscribe</td><td>EventBus — ingestion → indexing/embedding</td><td>Decouple producers from consumers; add downstream handlers without modifying publishers</td></tr>
     <tr><td>Graceful Degradation</td><td>Embeddings→BM25, Cache→skip</td><td>Partial failures don't crash</td></tr>
     <tr><td>Evaluator-Optimizer</td><td>Critic node reflection loop</td><td>Quality improves iteratively</td></tr>
     <tr><td>Memento</td><td>Research memory persistence</td><td>Remembers prior state</td></tr>
@@ -1315,6 +1339,7 @@ START → guardrail → [in-scope?]
     <tr><td>Vite + React SPA</td><td>No SSR needed</td><td>Simplicity</td></tr>
     <tr><td>Tailwind CSS</td><td>Utility-first, no CSS files</td><td>Rapid prototyping</td></tr>
     <tr><td>fetch (not axios)</td><td>Built-in, zero dependencies</td><td>Teaches fundamentals</td></tr>
+    <tr><td>Event-driven architecture</td><td>In-process EventBus (W3) → Redis Streams (W6)</td><td>Decouples ingestion from indexing/embedding. Graduated approach: learn the pattern first, add infrastructure later.</td></tr>
   </table>
 </div>
 </div>

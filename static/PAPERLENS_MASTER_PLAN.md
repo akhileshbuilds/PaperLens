@@ -210,6 +210,7 @@ App
 | Vite + React SPA | No SSR needed, tool not content site | Simplicity |
 | Tailwind CSS | Utility-first, no CSS files | Rapid prototyping |
 | fetch (not axios) | Built-in, zero dependencies | Teaches fundamentals |
+| Event-driven architecture | In-process EventBus (W3) → Redis Streams (W6) | Decouples ingestion from indexing/embedding. Graduated approach: learn the pattern first, add infrastructure later. |
 
 ---
 
@@ -628,6 +629,27 @@ These are the kind of "quiet bugs" an interviewer probes for — *"How do you kn
 | 12 | `src/schemas/api/search.py` | Extend `SearchFilters` with `year`, `venue`, `publication_types`, `min_citation_count`, `publication_date_or_year`, `open_access_pdf` — matching S2 API filter params | ❌ |
 | 13 | `src/services/semantic_scholar/client.py` | Wire all search filter params (`year`, `venue`, `publicationTypes`, `fieldsOfStudy`, `minCitationCount`, `publicationDateOrYear`, `openAccessPdf`) into `search_papers()` and `search_papers_bulk()` | ❌ |
 | 14 | `tests/unit/services/test_semantic_scholar_client.py` | Add tests for get_paper (success, 404, multiple ID types), search_papers_bulk (token pagination, boolean query, sort, filters) | ❌ |
+| 15 | `src/events/__init__.py` | Package init, re-export EventBus, BaseEvent | ❌ |
+| 16 | `src/events/base.py` | `BaseEvent(BaseModel)` — Pydantic base with `event_id` (UUID), `timestamp` (datetime), `event_type` (str). All events inherit from this. Pydantic for clean serialization to JSON (needed when graduating to Redis Streams in W6). | ❌ |
+| 17 | `src/events/types.py` | `PaperIngested(BaseEvent)` — `paper_id: int`, `s2_paper_id: str`, `has_pdf: bool`, `chunk_count: int`. `PaperIndexed(BaseEvent)` — emitted after OpenSearch indexing. | ❌ |
+| 18 | `src/events/bus.py` | `EventBus(ABC)` interface: `publish(event)`, `subscribe(event_type, handler)`, `start()`, `stop()`. `InProcessEventBus(EventBus)` — backed by `asyncio.Queue`, dispatches to registered async handlers. Handlers run concurrently via `asyncio.gather()`. | ❌ |
+| 19 | `src/events/handlers.py` | `OpenSearchIndexHandler` — subscribes to `PaperIngested`, calls `OpenSearchClient.index_paper()`. First real subscriber. | ❌ |
+| 20 | `src/events/factory.py` | `make_event_bus()` — returns `InProcessEventBus` (W3). In W6, this switches to `RedisStreamEventBus`. | ❌ |
+| 21 | Refactor `src/services/metadata_fetcher.py` | Inject `EventBus` via constructor. After `PaperRepository.upsert()`, publish `PaperIngested`. Remove any direct OpenSearch calls from the fetcher. | ❌ |
+| 22 | `tests/unit/events/test_event_bus.py` | InProcessEventBus tests: publish triggers handler, multiple subscribers, handler error doesn't crash bus, unsubscribe works | ❌ |
+| 23 | `tests/unit/events/test_handlers.py` | OpenSearchIndexHandler tests: receives PaperIngested, calls index_paper with correct args | ❌ |
+
+##### Zone 1 — Why Event-Driven Architecture here?
+
+**The problem**: `MetadataFetcherService` currently orchestrates the full pipeline (search → download → parse → store). In Week 3, you'd add OpenSearch indexing as another direct call. In Week 4, embedding generation. In Week 5, snippet caching. Each new downstream consumer means modifying the orchestrator — it becomes a god object that knows about every service.
+
+**The pattern**: After storing a paper, the fetcher publishes a `PaperIngested` event. Subscribers react independently. Adding a new consumer (embeddings, cache warming, notifications) means registering a new handler — the fetcher never changes.
+
+**Why in-process first**: You have one producer (Airflow) and one consumer (OpenSearch indexer). A Redis-backed bus is overkill for this. An `asyncio.Queue`-based bus teaches the same pattern — typed events, publish/subscribe, handler isolation — without infrastructure overhead. In Week 6, when Redis arrives for caching, you swap the backend to Redis Streams. The interface stays identical.
+
+**Why Pydantic events**: Events will serialize to JSON when graduating to Redis Streams. Pydantic gives you validation, `model_dump_json()` for serialization, and consistency with the rest of your codebase (schemas, settings, API models are all Pydantic).
+
+*Interview angle*: "Why not Kafka?" → Scale doesn't justify it (hundreds of papers/day, not millions of events/second). "How do you handle handler failures?" → Retry with backoff, idempotent handlers (re-indexing a paper is safe). "What about consistency?" → Eventual consistency for indexing — paper appears in Postgres before OpenSearch. API handles this gracefully.
 
 **S2 API implementation details (Week 3):**
 - `GET /paper/{paper_id}`: Path param supports multiple ID formats. Returns single paper object (not wrapped in `{data: [...]}`). 404 if not found.
@@ -838,8 +860,13 @@ The Snippet API gives you **instant access to body-text passages** for papers in
 | 3 | `src/services/langfuse/factory.py` | make_langfuse_tracer() (LRU cached) | ❌ |
 | 4 | `src/services/cache/client.py` | CacheClient: SHA256 key (query+model+top_k+hybrid+FoS), find_cached_response (O(1) GET), store_response (SET with TTL 6h) | ❌ |
 | 5 | `src/services/cache/factory.py` | make_redis_client() (connection pooling, retry), make_cache_client() | ❌ |
+| 6 | `src/events/redis_bus.py` | `RedisStreamEventBus(EventBus)` — replaces `InProcessEventBus`. Publishes events to Redis Streams (`XADD`), consumes via consumer groups (`XREADGROUP`). Handles ACK, retry on failure, dead-letter after max retries. Same `EventBus` interface — publishers and subscribers don't change. | ❌ |
+| 7 | `src/events/factory.py` | Update `make_event_bus()` — return `RedisStreamEventBus` when Redis is available, fall back to `InProcessEventBus`. | ❌ |
+| 8 | `tests/unit/events/test_redis_bus.py` | RedisStreamEventBus tests: publish to stream, consumer group creation, ACK on success, retry on failure, dead-letter | ❌ |
 
 **Update**: `src/routers/ask.py` (cache check first → tracing spans → cache store), `compose.yml` (add Redis, Langfuse-web, Langfuse-worker, Langfuse-postgres, Langfuse-redis, MinIO, ClickHouse), `.env.example` (Langfuse + Redis vars)
+
+**EDA Graduation (Week 6):** Swap `InProcessEventBus` → `RedisStreamEventBus`. Redis is now running for caching — reuse it for event streaming. The `EventBus` interface stays the same; only the factory output changes. Publishers (`MetadataFetcherService`) and subscribers (`OpenSearchIndexHandler`, `EmbeddingHandler`) don't change. New capabilities: event persistence, cross-process communication (Airflow → FastAPI), consumer groups, replay/audit.
 
 #### Track B — Frontend Week 4 (Finish): Polish Chat
 
