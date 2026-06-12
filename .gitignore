@@ -48,6 +48,7 @@ self-learning/
 
 # Added by code-review-graph
 .code-review-graph/
+evaluate/
 
 .opencode.json
 .github/code-review-graph.instruction.md
