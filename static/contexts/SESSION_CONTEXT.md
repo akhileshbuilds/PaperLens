@@ -103,7 +103,7 @@ K8s (Minikube → GKE), Helm charts, GitHub Actions CI/CD, Terraform (GCP IaC), 
 | 1 | Infrastructure & Project Skeleton | ✅ Complete (v0.1.0) |
 | 2 | Data Ingestion (Semantic Scholar + Docling + Airflow) | ✅ Complete (v0.2.0) |
 | 2.1 | **S2 API Bug Fixes** (fieldsOfStudy wiring, externalIds, openAccessPdf filter, doc fixes) | ✅ Complete (v0.2.1) |
-| 3 | Keyword Search (BM25) + **S2 API Expansion** + **Event-Driven Architecture** (in-process EventBus) | Not started |
+| 3 | Keyword Search (BM25) + **S2 API Expansion** + **Event-Driven Architecture** (in-process EventBus) | 🔄 In Progress |
 | 4 | Hybrid Search (Chunking + Embeddings + RRF) | Not started |
 | 5 | RAG System + **S2 Snippet Text API** (two-tier retrieval fallback) | Not started |
 | 6 | Observability & Caching (Langfuse + Redis) + **EDA Graduation** (Redis Streams) | Not started |
@@ -216,6 +216,32 @@ All three tracks run in parallel. Each calendar week has work from 2-3 tracks.
 24. `src/services/semantic_scholar/client.py` — Fixed `openAccessPdf` param (was `openAccess`; presence-only flag, empty string value)
 
 **27 unit tests, 0 failures, 0 warnings**
+
+---
+
+## 7c. Week 3 Progress (as of June 14, 2026) — 🔄 In Progress
+
+### Completed:
+1. `src/schemas/api/search.py` — `SearchFilters` (year_from, year_to, min_citations, fields_of_study, venue, publication_types, publication_date_or_year, open_access_only), `HybridSearchRequest` (query min_length/max_length, size ge/le, from_, nested filters), `SearchHit` (paper_id, title, abstract, authors, year, citation_count, fields_of_study, url, tldr, venue, publication_date, score, highlights dict[str,list[str]]), `SearchResponse` (hits, total, took_ms, query)
+2. `src/services/opensearch/index_config_hybrid.py` — `_INDEX_SETTINGS` (shards=1, replicas=0, knn=True, english_analyzer), `PAPER_INDEX_MAPPING` (text fields: title/abstract/tldr with english_analyzer; keyword: paper_id/fields_of_study/venue; integer: year/citation_count/reference_count; date: publication_date with multi-format; knn_vector: 1024d HNSW cosinesimil), `CHUNK_INDEX_MAPPING` (chunk_text, paper_id, section_name, title, chunk_index, embedding), `RRF_PIPELINE_ID`, `RRF_PIPELINE` (normalization-processor with rrf technique)
+
+### Remaining (Week 3):
+- `src/services/opensearch/query_builder.py` — QueryBuilder: build_bm25_query()
+- `src/services/opensearch/client.py` — OpenSearchClient: health_check, setup_indices, search_papers, search_unified
+- `src/services/opensearch/factory.py` — make_opensearch_client() LRU cached + fresh variant
+- `src/routers/hybrid_search.py` — POST /hybrid-search endpoint
+- `src/events/` — EventBus infrastructure (base, types, bus, handlers, factory)
+- Refactor `src/services/metadata_fetcher.py` — inject EventBus, publish PaperIngested
+- `src/services/semantic_scholar/client.py` — add get_paper(), search_papers_bulk(), wire filter params
+- Tests: test_opensearch_query_builder.py, test_hybrid_search.py, test_search_schema.py, test_event_bus.py, test_handlers.py, test_s2_client_expansion.py
+
+### Key Week 3 Patterns (discovered so far):
+- **index mapping boost**: Never put `boost` in index mapping (index-time, bakes into stats). Always apply boosts at query time via `multi_match` field weights (`title^3`). Index-time + query-time = double-boosting.
+- **knn_vector declared early**: OpenSearch does not allow adding `knn_vector` to an existing index. Declare in Week 3, populate in Week 4 — no re-indexing needed.
+- **`"knn": True` in settings**: Required to enable KNN plugin on the index. Without it, field declaration is accepted but KNN queries fail at runtime.
+- **`_INDEX_SETTINGS` shared**: Both paper and chunk indices use identical settings. Extract as module-level constant to avoid duplication.
+- **`text` vs `keyword`**: `text` → tokenized, stemmed, stopwords removed (English analyzer), BM25 scored. `keyword` → exact match, filtering, aggregations. `title` uses `text` + `.keyword` sub-field for both.
+- **Tuple vs dict gotcha**: `_VAR: dict = ({...},)` is a tuple (trailing comma in parens). `_VAR: dict = {...}` is the correct dict.
 
 ---
 

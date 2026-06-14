@@ -153,7 +153,7 @@ Researchers in 2026 juggle 4-5 fragmented tools for a single literature review �
 | **API** | Semantic Scholar Graph API v1 |
 | **Coverage** | 200M+ papers, all disciplines |
 | **Auth** | Optional API key (free) |
-| **Rate Limit** | 1 req/s (free) · 10 req/s (with key) |
+| **Rate Limit** | 1 req/s (free and with key) |
 | **Geo** | Global — works everywhere |
 
 ## Agent Graph
@@ -212,7 +212,8 @@ The project is built incrementally over **8 weeks**. Weeks 1-7 mirror production
 |------|-------|----------------|--------|
 | **1** | Infrastructure & Skeleton | FastAPI + Docker Compose (6 services) + health checks + tests | ✅ Complete |
 | **2** | Data Ingestion | Semantic Scholar client + Docling PDF parsing + Airflow DAG | ✅ Complete |
-| **3** | Keyword Search (BM25) | OpenSearch index + multi-field boosted search + filtering | Planned |
+| **2.1** | S2 API Bug Fixes | fieldsOfStudy wiring, externalIds→doi, openAccessPdf pre-filter | ✅ Complete |
+| **3** | Keyword Search (BM25) + S2 API Expansion + EDA EventBus | OpenSearch index + multi-field boosted search + filtering + in-process event bus | 🔄 In Progress |
 | **4** | Hybrid Search + Embeddings | Jina 1024-dim embeddings + RRF fusion + section-aware chunking | Planned |
 | **5** | Complete RAG System | Ollama LLM + streaming SSE + Gradio UI + prompt engineering | Planned |
 | **6** | Observability & Caching | Langfuse tracing + Redis cache (150-400x speedup) | Planned |
@@ -244,6 +245,12 @@ paperlens/
 │   │   └── paper.py                       # SQLAlchemy ORM (S2 fields)
 │   ├── repositories/
 │   │   └── paper.py                       # PaperRepository (CRUD)
+│   ├── events/                            # Event-Driven Architecture (W3+)
+│   │   ├── base.py                        # BaseEvent (Pydantic, event_id + timestamp)
+│   │   ├── types.py                       # PaperIngested, PaperIndexed events
+│   │   ├── bus.py                         # EventBus(ABC) + InProcessEventBus (asyncio.Queue)
+│   │   ├── handlers.py                    # OpenSearchIndexHandler (subscribes to PaperIngested)
+│   │   └── factory.py                     # make_event_bus()
 │   ├── schemas/
 │   │   ├── api/                           # ask.py, health.py, search.py
 │   │   ├── semantic_scholar/paper.py      # S2Paper schema
@@ -370,6 +377,7 @@ make cleanup     # Remove containers, volumes, caches
 | **Context Manager** | DB sessions, Langfuse spans | Guaranteed resource cleanup |
 | **State Machine** | LangGraph `AgentState` | Explicit workflow transitions with typed state |
 | **Graceful Degradation** | Embeddings→BM25, Cache→generate, Memory→skip | Partial failures never crash the system |
+| **Event-Driven (Pub/Sub)** | `src/events/` EventBus | Decouple ingestion from indexing/embedding; in-process (W3) → Redis Streams (W6) |
 | **Evaluator-Optimizer** | Critic node reflection loop (W8) | Iterative quality improvement with feedback |
 | **Memento** | Research memory persistence (W8) | System remembers prior state across sessions |
 
@@ -394,7 +402,9 @@ tests/
 
 🚧 **Under active development** — Building week by week following the [implementation plan](static/PAPERLENS_MASTER_PLAN.md).
 
-**Current release: v0.2.0** — Data ingestion pipeline complete. Semantic Scholar client with rate limiting and retry logic, Docling PDF parser with structured section/table extraction, pipeline orchestrator with semaphore-based concurrency and savepoint-based batch writes, Airflow DAG for scheduled weekday ingestion, and 24 unit tests covering all three core services.
+**Current release: v0.2.1** — Patch fixing three silent bugs in the ingestion pipeline: `fieldsOfStudy` config was defined but never passed to the S2 API; `externalIds` was never requested so the `doi` column was always null; and the `openAccessPdf` pre-filter was missing, wasting API calls on papers without PDFs. 27 unit tests, 0 failures.
+
+**Previous release: v0.2.0** — Data ingestion pipeline complete. Semantic Scholar client with rate limiting and retry logic, Docling PDF parser with structured section/table extraction, pipeline orchestrator with semaphore-based concurrency and savepoint-based batch writes, Airflow DAG for scheduled weekday ingestion.
 
 ## License
 

@@ -1034,6 +1034,230 @@ mock_httpx_class.return_value = mock_client</pre>
                 <li><strong>Result</strong>: 24 tests, 0.74 seconds total. Each test exercises exactly one behaviour path, making failure messages immediately actionable without needing a running database or internet connection."</li>
             </ul>`
         },
+
+        // ── Week 3: OpenSearch & BM25 ──────────────────────────
+        {
+            zone: "zone1",
+            domain: "OpenSearch / Search",
+            week: 3,
+            difficulty: "Foundational",
+            question: "What is BM25 and how does it score documents differently from simple keyword matching?",
+            answer: `<strong>BM25 (Best Match 25) is a probabilistic ranking function that scores documents by term frequency, inverse document frequency, and document length normalisation.</strong>
+            <ul>
+                <li><strong>IDF (Inverse Document Frequency)</strong>: rare terms score higher than common ones. "attention" in an NLP corpus is rare and informative. "the" appears everywhere and carries no signal. IDF = log((N - df + 0.5) / (df + 0.5)), where N = corpus size, df = docs containing the term.</li>
+                <li><strong>TF (Term Frequency) with saturation</strong>: more occurrences of a term in a document increases score, but with diminishing returns. A document mentioning "transformer" 10 times is not 10× better than one mentioning it once. The saturation parameter k1 (default 1.2) controls how quickly frequency saturates.</li>
+                <li><strong>Length normalisation</strong>: a 50-word abstract mentioning "attention" twice beats a 2000-word paper mentioning it twice. The b parameter (default 0.75) penalises long documents. This prevents padding-based gaming.</li>
+                <li><strong>Simple keyword matching</strong>: returns all documents containing the term, unranked. BM25 ranks by relevance signal — a paper whose title contains your query term scores much higher than one whose appendix mentions it once.</li>
+                <li><strong>Multi-field boosting in PaperLens</strong>: we apply boosts at query time (title^3, abstract^2, tldr^1.5). BM25 scores each field independently, then the boost multiplies that field's score before combining.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "OpenSearch / Search",
+            week: 3,
+            difficulty: "Foundational",
+            question: "Why does PaperLens define an explicit index mapping instead of relying on OpenSearch's dynamic mapping?",
+            answer: `<strong>Dynamic mapping guesses field types from the first document, and often guesses wrong in ways that silently corrupt search or break queries.</strong>
+            <ul>
+                <li><strong>Type mismatch</strong>: if the first paper has <code>year: null</code>, dynamic mapping might infer <code>text</code>. Later, when you try a range query <code>year >= 2020</code>, OpenSearch returns an error — you can't do numeric range on a text field.</li>
+                <li><strong>Date format</strong>: papers have inconsistent dates ("2021-05-15", "2021", epoch timestamps). Without an explicit <code>format: "yyyy-MM-dd||yyyy||epoch_millis"</code>, dynamic mapping uses a single format and rejects documents in other formats.</li>
+                <li><strong>knn_vector can't be added later</strong>: OpenSearch doesn't allow adding a <code>knn_vector</code> field to an existing index. If you don't declare it upfront, Week 4 requires deleting the index and re-ingesting all documents.</li>
+                <li><strong>text vs keyword</strong>: dynamic mapping makes <code>fields_of_study</code> a <code>text</code> field. Text fields are tokenised — "Computer Science" becomes ["computer", "science"]. Then filtering for exact "Computer Science" would match any document containing either word. You need <code>keyword</code> for exact-match filters.</li>
+                <li><strong>Explicit mapping = contract</strong>: the mapping is a commitment — every document must conform to it. This makes indexing predictable and search queries reliable.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "OpenSearch / Search",
+            week: 3,
+            difficulty: "Foundational",
+            question: "What is the difference between `text` and `keyword` field types in OpenSearch, and when should you use each?",
+            answer: `<strong><code>text</code> is for full-text search; <code>keyword</code> is for exact match, filtering, and aggregations. They index the same data differently.</strong>
+            <ul>
+                <li><strong><code>text</code></strong>: the value is passed through an analyser (tokenisation → lowercase → stopword removal → stemming). "Transformer Architecture" becomes ["transformer", "architectur"]. Supports BM25 scoring, fuzzy search, phrase matching. Cannot do exact match or sort.</li>
+                <li><strong><code>keyword</code></strong>: stored verbatim, no analysis. "Computer Science" stays "Computer Science". Supports <code>term</code> (exact match), <code>terms</code> (filter by list), aggregations, and sorting. Cannot do full-text search.</li>
+                <li><strong>PaperLens examples</strong>:
+                    <ul>
+                        <li><code>title: text</code> — you want "attention mechanisms" to match "attention mechanism for..." (stemmed)</li>
+                        <li><code>fields_of_study: keyword</code> — you want to filter exactly on "Computer Science", not match any document containing "computer"</li>
+                        <li><code>title.keyword</code> sub-field — title is declared as <code>text</code> with a <code>fields.keyword</code> sub-field. Same data, indexed twice. Use <code>title</code> for search, <code>title.keyword</code> for exact match or sorting.</li>
+                    </ul>
+                </li>
+                <li><strong>Interview gotcha</strong>: "Can you sort by a text field?" No — sorting requires lexicographic ordering of the full value, which text fields don't store. You need a keyword sub-field.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "OpenSearch / Search",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "Why is applying `boost` in the index mapping a mistake, and where should boosts be applied instead?",
+            answer: `<strong>Index-time boost bakes scores into term statistics permanently. Query-time boost is flexible and avoids double-scoring.</strong>
+            <ul>
+                <li><strong>Index-time boost</strong>: putting <code>"boost": 3.0</code> in the mapping means OpenSearch multiplies BM25 term frequencies during indexing. The modified statistics are stored in the index. To change the boost, you must delete the index and re-index all documents.</li>
+                <li><strong>Query-time boost</strong>: applying <code>"fields": ["title^3", "abstract^2"]</code> in a <code>multi_match</code> query multiplies the per-field score at search time. Changing it requires no re-indexing — just updating the query.</li>
+                <li><strong>Double-boosting problem</strong>: if you put boost in the mapping AND in the query, both fire. A document's title hit gets boosted 3× at index time, then 3× again at query time = 9× relative to other fields. This distorts ranking in unexpected ways.</li>
+                <li><strong>Correct PaperLens approach</strong>: no <code>boost</code> in field mappings. QueryBuilder applies: <code>title^3</code>, <code>abstract^2</code>, <code>tldr^1.5</code>, <code>chunk_text^1</code> in the <code>multi_match</code> query DSL.</li>
+                <li><strong>Rule</strong>: index mapping = structure and type. Query DSL = relevance tuning. Keep them separate.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "OpenSearch / Search",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "Why is the `knn_vector` field declared in the Week 3 index mapping even though vector search isn't used until Week 4?",
+            answer: `<strong>OpenSearch does not support adding a knn_vector field to an existing index. Declaring it now avoids re-indexing all documents in Week 4.</strong>
+            <ul>
+                <li><strong>Schema migration limitation</strong>: Unlike PostgreSQL (where you can <code>ALTER TABLE ADD COLUMN</code>), OpenSearch's Lucene-based index structure makes adding a <code>knn_vector</code> field impossible after index creation. The underlying HNSW graph index must be built during document ingestion.</li>
+                <li><strong>What happens with null vectors</strong>: documents indexed in Week 3 will have <code>embedding: null</code>. OpenSearch skips null entries in KNN searches — no errors, no impact on BM25 queries. When Week 4 re-indexes documents with real embeddings, those entries become searchable by KNN.</li>
+                <li><strong>Alternative (bad)</strong>: skip the field in Week 3 → in Week 4, delete the entire index, recreate it with <code>knn_vector</code>, re-ingest all ~1000+ papers, re-run all Airflow DAGs. The cost of not declaring it upfront is a full re-index.</li>
+                <li><strong>Why HNSW + cosinesimil + lucene engine</strong>: HNSW (Hierarchical Navigable Small World) is an approximate nearest neighbour graph. <code>cosinesimil</code> measures angle between vectors (direction, not magnitude) — correct for sentence embeddings. <code>lucene</code> engine is available without the faiss plugin.</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "OpenSearch / Search",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "Design a `build_bm25_query()` method. Given a query string and a SearchFilters object, what should the output dict look like?",
+            answer: `<strong>A multi_match query wrapped in a bool query, with filter clauses for each active filter.</strong>
+            <ul>
+                <li><strong>Multi-match for text search</strong>: queries multiple fields simultaneously with boosts applied at query time:
+                <pre>{
+  "multi_match": {
+    "query": "attention mechanisms",
+    "fields": ["title^3", "abstract^2", "tldr^1.5", "chunk_text^1"],
+    "type": "best_fields",
+    "fuzziness": "AUTO"
+  }
+}</pre>
+                </li>
+                <li><strong>Bool query wrapper</strong>: wraps the multi_match in <code>must</code> (required match) with optional <code>filter</code> clauses:
+                <pre>{
+  "query": {
+    "bool": {
+      "must": [multi_match],
+      "filter": [terms_clauses, range_clauses]
+    }
+  }
+}</pre>
+                </li>
+                <li><strong>Filter clauses (not must)</strong>: filters don't affect scoring — they just include/exclude documents. Use <code>terms</code> for list fields (fields_of_study), <code>range</code> for numeric/year bounds.</li>
+                <li><strong>Highlighting</strong>: add a top-level <code>highlight</code> key requesting pre/post tags on matched fields. The response then includes <code>highlight</code> per hit — maps to <code>SearchHit.highlights: dict[str, list[str]]</code>.</li>
+                <li><strong>Pagination</strong>: <code>from</code> and <code>size</code> map directly from <code>HybridSearchRequest.from_</code> and <code>.size</code>.</li>
+            </ul>`
+        },
+        {
+            zone: "interview",
+            domain: "OpenSearch / Search",
+            week: 3,
+            difficulty: "Advanced",
+            question: "\"How does PaperLens search for relevant papers, and how will it improve in future weeks?\"",
+            answer: `"PaperLens uses a layered search strategy that gets progressively more sophisticated:
+            <ul>
+                <li><strong>Week 3 — BM25 keyword search</strong>: Papers are indexed in OpenSearch with a multi-field mapping. When a user queries, we build a multi_match query across title (3×), abstract (2×), tldr (1.5×), and chunk_text (1×). BM25 ranks results by term frequency, inverse document frequency, and length normalisation. Filter clauses handle year range, field of study, min citations.</li>
+                <li><strong>Week 4 — Hybrid search (BM25 + KNN + RRF)</strong>: We add Jina AI embeddings (1024-dim) for every chunk. At search time, we embed the query and run both BM25 and KNN simultaneously. Reciprocal Rank Fusion combines the two ranked lists — a document's RRF score is 1/(rank_bm25 + k) + 1/(rank_knn + k). This handles both lexical and semantic matching: BM25 finds exact-term papers, KNN finds conceptually similar ones even without shared vocabulary.</li>
+                <li><strong>Why this matters</strong>: "transformer architecture" (BM25) finds papers using those exact words. A KNN query for "self-attention mechanisms" would also find papers about "multi-head attention" even if the words differ — because the embeddings are semantically close.</li>
+                <li><strong>Index design</strong>: the <code>knn_vector</code> field is declared in the Week 3 mapping already — documents indexed now will have null vectors, which OpenSearch skips in KNN queries. When Week 4 populates vectors, no re-indexing is needed."</li>
+            </ul>`
+        },
+
+        // ── Week 3: API Schema Design ──────────────────────────
+        {
+            zone: "zone1",
+            domain: "API Design",
+            week: 3,
+            difficulty: "Foundational",
+            question: "Why is `SearchFilters` a separate nested model rather than flat optional fields on `HybridSearchRequest`?",
+            answer: `<strong>Composition over flat structs — filters have their own validation concerns and grow independently from the core request fields.</strong>
+            <ul>
+                <li><strong>Optional as a group</strong>: with a nested model, a client either sends no filters (<code>filters: null</code>) or a complete filters object. With flat fields, every filter is independently optional — you can't express "no filtering at all" as a single value.</li>
+                <li><strong>Cross-field validation</strong>: <code>SearchFilters</code> could add a Pydantic validator ensuring <code>year_from <= year_to</code> when both are provided. That logic belongs on the filters model, not on the parent request.</li>
+                <li><strong>QueryBuilder isolation</strong>: <code>QueryBuilder.build_bm25_query(query, filters)</code> receives a <code>SearchFilters | None</code>. It doesn't need to know about <code>size</code>, <code>from_</code>, or <code>query</code> from the request. Clean interface.</li>
+                <li><strong>Extensibility</strong>: adding a new filter type means adding one field to <code>SearchFilters</code> — the request model is unchanged. With flat fields, every new filter pollutes <code>HybridSearchRequest</code>.</li>
+                <li><strong>Interview phrasing</strong>: "I used composition to separate the filter contract from the pagination and query contract. Filters can evolve independently — we added S2-specific filters (venue, publication_types, open_access_only) without changing the core request shape."</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "API Design",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "What's the difference between `min_length`/`max_length` and `ge`/`le` in Pydantic Field constraints, and what happens if you mix them up?",
+            answer: `<strong>min_length/max_length are string constraints; ge/le are numeric constraints. Pydantic silently ignores them when applied to the wrong type.</strong>
+            <ul>
+                <li><code>ge</code> (greater than or equal) and <code>le</code> (less than or equal) are numeric bounds — validated on <code>int</code>, <code>float</code>, <code>Decimal</code>.</li>
+                <li><code>min_length</code> and <code>max_length</code> are length constraints — validated on <code>str</code>, <code>list</code>, <code>bytes</code>.</li>
+                <li><strong>The silent failure</strong>: <code>query: str = Field(..., ge=1, le=500)</code> — Pydantic does not raise an error at model definition time. It simply ignores the constraints because <code>str</code> doesn't support <code>ge</code>/<code>le</code>. A 0-character empty string passes validation silently. You only discover this when an empty query reaches your search service and OpenSearch returns unexpected results.</li>
+                <li><strong>Correct version</strong>: <code>query: str = Field(..., min_length=1, max_length=500)</code></li>
+                <li><strong>Lesson</strong>: always test boundary conditions in schema tests. A test with <code>query=""</code> expecting a 422 would have caught this immediately.</li>
+            </ul>`
+        },
+
+        // ── Week 3: Event-Driven Architecture ─────────────────
+        {
+            zone: "zone1",
+            domain: "Event-Driven Architecture",
+            week: 3,
+            difficulty: "Foundational",
+            question: "What problem does the EventBus solve in PaperLens, and why build in-process first instead of using Redis Streams directly?",
+            answer: `<strong>The EventBus decouples the ingestion pipeline from downstream consumers. In-process first because the pattern matters more than the infrastructure at this scale.</strong>
+            <ul>
+                <li><strong>The problem without EDA</strong>: <code>MetadataFetcherService</code> currently calls the repository (store paper) and would need to directly call OpenSearch (index paper), then the embeddings service, then cache warming. Each new consumer requires modifying the orchestrator. It becomes a god object.</li>
+                <li><strong>The pattern</strong>: after DB upsert, the fetcher publishes <code>PaperIngested(paper_id, s2_paper_id, has_pdf)</code>. <code>OpenSearchIndexHandler</code> subscribes and indexes independently. Adding Week 5 snippet caching means registering one new handler — the fetcher never changes.</li>
+                <li><strong>Why in-process first (asyncio.Queue)</strong>: one producer (Airflow), one consumer (OpenSearch indexer), hundreds of papers/day. A Redis-backed bus would require configuring consumer groups, acknowledgement patterns, and dead-letter queues for that scale — over-engineering. The <code>InProcessEventBus</code> teaches the same pattern (typed events, pub/sub, handler isolation) with zero infra overhead.</li>
+                <li><strong>Why not Kafka</strong>: Kafka handles millions of events/second across distributed systems. PaperLens has one Airflow worker publishing to one subscriber. The added operational complexity (Zookeeper, topic partitioning, consumer group lag monitoring) is not justified.</li>
+                <li><strong>Week 6 graduation</strong>: Redis arrives for caching. At that point, swapping <code>InProcessEventBus</code> for <code>RedisStreamEventBus</code> adds persistence, cross-process communication, and replay — same <code>EventBus(ABC)</code> interface, different backend.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "Event-Driven Architecture",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "Why are PaperLens events modelled as Pydantic models (BaseEvent) instead of plain Python dicts?",
+            answer: `<strong>Pydantic events are validated, typed, and serializable to JSON — essential when events graduate to Redis Streams in Week 6.</strong>
+            <ul>
+                <li><strong>Validation at publish time</strong>: if a publisher accidentally omits <code>paper_id</code> from <code>PaperIngested</code>, Pydantic raises a <code>ValidationError</code> immediately — not when the subscriber tries to read the missing field 50ms later with a confusing <code>KeyError</code>.</li>
+                <li><strong>Type safety</strong>: <code>event.paper_id</code> (int) vs <code>event["paper_id"]</code> (unknown type from dict). With Pydantic, the type is part of the contract — mypy catches misuse at development time.</li>
+                <li><strong>Serialization for Redis Streams</strong>: <code>XADD</code> stores field-value pairs. With Pydantic, <code>event.model_dump_json()</code> gives you a consistent JSON string. Deserialization is <code>PaperIngested.model_validate_json(raw)</code>. With plain dicts, you'd write custom serialization for every event type.</li>
+                <li><strong>BaseEvent fields</strong>: <code>event_id: UUID</code> (auto-generated for deduplication) and <code>timestamp: datetime</code> (auto-set for ordering and debugging) come for free on every event via inheritance.</li>
+                <li><strong>Consistency with the rest of the codebase</strong>: schemas, settings, and API models are all Pydantic. Events follow the same pattern — one mental model for all data contracts.</li>
+            </ul>`
+        },
+        {
+            zone: "interview",
+            domain: "Event-Driven Architecture",
+            week: 3,
+            difficulty: "Advanced",
+            question: "\"Why did you add event-driven architecture, and how does it evolve across the project?\"",
+            answer: `"We introduced EDA to decouple the paper ingestion pipeline from its downstream consumers.
+            <ul>
+                <li><strong>The problem</strong>: MetadataFetcherService was growing into a god object — it orchestrated search, download, parse, store, and would soon need to directly call OpenSearch indexing, embedding generation, and cache warming. Each new week's feature would require modifying the same orchestrator class.</li>
+                <li><strong>The solution</strong>: publish-subscribe. After storing a paper, the fetcher publishes a typed Pydantic event — <code>PaperIngested(paper_id, s2_paper_id, has_pdf)</code>. Handlers subscribe independently. The fetcher never changes when we add new consumers.</li>
+                <li><strong>Week 3 — InProcessEventBus</strong>: backed by asyncio.Queue. Zero infrastructure overhead. Teaches the pattern — typed events, handler registration, concurrent dispatch via asyncio.gather(). Appropriate for one Airflow worker, one subscriber.</li>
+                <li><strong>Week 6 — RedisStreamEventBus</strong>: same EventBus(ABC) interface, Redis Streams backend. Adds persistence (events survive process restart), cross-process communication (API server and Airflow can now both publish/subscribe), consumer groups, and dead-letter handling. Redis was already added for caching — no new infra cost.</li>
+                <li><strong>Why not Kafka from the start</strong>: PaperLens ingests hundreds of papers per day, not millions of events per second. Kafka's operational overhead (Zookeeper, topic partitioning, consumer lag monitoring) is not justified at this scale. The graduated approach — in-process → Redis Streams → Kafka if we ever need it — keeps complexity proportional to actual requirements."</li>
+            </ul>`
+        },
+
+        // ── Week 3: v0.2.1 Learnings ──────────────────────────
+        {
+            zone: "interview",
+            domain: "Data Engineering",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "\"How do you ensure your data pipeline is collecting the data it's configured to collect?\"",
+            answer: `"In PaperLens v0.2.0, we discovered three silent bugs during a documentation review — not from test failures or production errors:
+            <ul>
+                <li><strong>Bug 1 — Config silently ignored</strong>: <code>SemanticScholarSettings.fields_of_study</code> was configurable, but <code>MetadataFetcherService</code> never passed it to <code>search_papers()</code>. Papers from all fields were being ingested regardless of the configured filter. The setting existed, the parameter existed on the API client, but the wire between them was missing.</li>
+                <li><strong>Bug 2 — Schema column always null</strong>: The Paper ORM had a <code>doi</code> column. The S2 API returns DOIs inside an <code>externalIds</code> object. But <code>externalIds</code> was never in the requested fields list, so the API never returned it, and <code>doi</code> was always null in the database.</li>
+                <li><strong>Bug 3 — Wasted API calls</strong>: We downloaded metadata for all papers, then skipped downloading PDFs for papers without open access. But the S2 API supports an <code>openAccessPdf</code> presence filter. Not using it meant burning rate-limit budget fetching metadata for papers we'd immediately skip.</li>
+                <li><strong>Prevention strategy</strong>: (1) Write integration tests that query the DB after ingestion and assert non-null values for expected columns. (2) Add pipeline stats logging that surfaces skipped counts — a 90% skip rate for PDFs is a signal. (3) Review every config field and trace it to its usage — if a setting exists but has no code path that reads it, that's a bug.</li>
+                <li><strong>Interview phrasing</strong>: "A pipeline that silently ignores its own config is worse than one that crashes — you don't notice until you audit the data."</li>
+            </ul>`
+        },
     ];
 
     // ============================================================
