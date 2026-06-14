@@ -47,6 +47,7 @@ class SemanticScholarClient:
         offset: int = 0,
         limit: int = None,
         fields_of_study: list[str] = None,
+        open_access_only: bool = False,
     ) -> list[SemanticScholarPaper]:
         """
         Search for papers based on a query and return their metadata.
@@ -56,7 +57,7 @@ class SemanticScholarClient:
         :param offset: The number of results to skip (for pagination).
         :param limit: The maximum number of results to return.
         :param fields_of_study: List of fields of study to filter the search results.
-
+        :param open_access_only: Whether to filter results to only include open access papers.
         :return: A list of SemanticScholarPaper instances containing the metadata for each paper that matches the search query.
         """
 
@@ -71,6 +72,9 @@ class SemanticScholarClient:
 
         if fields_of_study:
             params["fieldsOfStudy"] = ",".join(fields_of_study)
+
+        if open_access_only:
+            params["openAccessPdf"] = ""
 
         # Get response from API and parse into list of SemanticScholarPaper instances
         response_data = await self._make_request(
