@@ -224,9 +224,9 @@ All three tracks run in parallel. Each calendar week has work from 2-3 tracks.
 ### Completed:
 1. `src/schemas/api/search.py` — `SearchFilters` (year_from, year_to, min_citations, fields_of_study, venue, publication_types, publication_date_or_year, open_access_only), `HybridSearchRequest` (query min_length/max_length, size ge/le, from_, nested filters), `SearchHit` (paper_id, title, abstract, authors, year, citation_count, fields_of_study, url, tldr, venue, publication_date, score, highlights dict[str,list[str]]), `SearchResponse` (hits, total, took_ms, query)
 2. `src/services/opensearch/index_config_hybrid.py` — `_INDEX_SETTINGS` (shards=1, replicas=0, knn=True, english_analyzer), `PAPER_INDEX_MAPPING` (text fields: title/abstract/tldr with english_analyzer; keyword: paper_id/fields_of_study/venue; integer: year/citation_count/reference_count; date: publication_date with multi-format; knn_vector: 1024d HNSW cosinesimil), `CHUNK_INDEX_MAPPING` (chunk_text, paper_id, section_name, title, chunk_index, embedding), `RRF_PIPELINE_ID`, `RRF_PIPELINE` (normalization-processor with rrf technique)
+3. `src/services/opensearch/query_builder.py` — `OpenSearchQueryBuilder` (@staticmethod class, no instance state). `SEARCH_FIELDS = ["title^3", "abstract^2", "tldr^1.5"]`, `HIGHLIGHT_FIELDS`. `build_bm25_query(query, filters, size, from_)`: multi_match (best_fields, fuzziness=AUTO) → filter_clauses list (fields_of_study→terms, min_citations→range gte, year_from/year_to→range year, venue→term, publication_types→terms, open_access_only→term, publication_date_or_year→_parse_date_range→range) → bool_query["filter"] only set when non-empty → highlight block with `<em>` pre/post tags → returns `{"query": ..., "highlight": ..., "from": ..., "size": ...}`. `_parse_date_range(value)` splits "start:end" format, handles one-sided ranges.
 
 ### Remaining (Week 3):
-- `src/services/opensearch/query_builder.py` — QueryBuilder: build_bm25_query()
 - `src/services/opensearch/client.py` — OpenSearchClient: health_check, setup_indices, search_papers, search_unified
 - `src/services/opensearch/factory.py` — make_opensearch_client() LRU cached + fresh variant
 - `src/routers/hybrid_search.py` — POST /hybrid-search endpoint
@@ -242,6 +242,9 @@ All three tracks run in parallel. Each calendar week has work from 2-3 tracks.
 - **`_INDEX_SETTINGS` shared**: Both paper and chunk indices use identical settings. Extract as module-level constant to avoid duplication.
 - **`text` vs `keyword`**: `text` → tokenized, stemmed, stopwords removed (English analyzer), BM25 scored. `keyword` → exact match, filtering, aggregations. `title` uses `text` + `.keyword` sub-field for both.
 - **Tuple vs dict gotcha**: `_VAR: dict = ({...},)` is a tuple (trailing comma in parens). `_VAR: dict = {...}` is the correct dict.
+- **`@staticmethod` QueryBuilder**: `OpenSearchQueryBuilder` has no instance state — all methods are `@staticmethod`. Grouping as a class provides a namespace and co-locates the `SEARCH_FIELDS`/`HIGHLIGHT_FIELDS` constants that both methods reference.
+- **filter_clauses conditional**: Build the filter list first, then only set `bool_query["filter"] = filter_clauses` if the list is non-empty. An empty `filter: []` is harmless but adds noise to the DSL.
+- **`_parse_date_range` contract**: Takes `"start:end"` string (e.g. `"2020:2023"`). Splits on `:`. Handles `"2020:"` (gte only), `":2023"` (lte only), `"2020:2023"` (both). Returns dict e.g. `{"gte": "2020", "lte": "2023"}` consumed directly as an OpenSearch range clause.
 
 ---
 

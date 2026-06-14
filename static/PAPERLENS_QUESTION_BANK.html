@@ -1149,6 +1149,44 @@ mock_httpx_class.return_value = mock_client</pre>
             </ul>`
         },
         {
+            zone: "zone2",
+            domain: "OpenSearch / Search",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "`OpenSearchQueryBuilder` has no `__init__`. Why is it a class and not a plain module with functions? What does `@staticmethod` give you here?",
+            answer: `<strong>A class provides a namespace and co-locates constants with the methods that use them. @staticmethod signals: no hidden state, callable without instantiation.</strong>
+            <ul>
+                <li><strong>The problem with bare module functions</strong>: <code>SEARCH_FIELDS</code> and <code>HIGHLIGHT_FIELDS</code> are used by both <code>build_bm25_query()</code> and a future <code>build_knn_query()</code>. As module-level constants next to module-level functions, their relationship is informal. As class attributes, the ownership is explicit: <code>OpenSearchQueryBuilder.SEARCH_FIELDS</code>.</li>
+                <li><strong>@staticmethod semantics</strong>: no <code>self</code>, no <code>cls</code>. The method has no access to instance or class state — it's a pure function scoped to the class namespace. This is the right choice when a method belongs conceptually to a class but doesn't need to read or mutate any object.</li>
+                <li><strong>Contrast with @classmethod</strong>: <code>@classmethod</code> receives <code>cls</code> and can access class-level attributes via <code>cls.SEARCH_FIELDS</code>. Useful if subclasses need to override the fields list. <code>@staticmethod</code> uses the class attribute directly by name — simpler, but less polymorphic.</li>
+                <li><strong>Instantiation is not needed</strong>: callers write <code>OpenSearchQueryBuilder.build_bm25_query(query, filters)</code> — no <code>builder = OpenSearchQueryBuilder()</code> step. This is an explicit design signal: the class is a namespace, not a stateful object.</li>
+                <li><strong>When to flip to instance-based</strong>: if different callers need different field boost weights (e.g., chunk search vs. paper search), you'd make <code>SEARCH_FIELDS</code> an instance attribute set in <code>__init__</code> and remove <code>@staticmethod</code>.</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "OpenSearch / Search",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "In `build_bm25_query()`, why is the filter list built separately before being added to `bool_query`, and what goes wrong if you always include `\"filter\": []`?",
+            answer: `<strong>An empty filter array is semantically harmless but adds noise. The real reason: building a list first is cleaner than nested conditionals building a dict in-place.</strong>
+            <ul>
+                <li><strong>The pattern</strong>:
+                <pre>filter_clauses = []
+if filters.fields_of_study:
+    filter_clauses.append({"terms": {"fields_of_study": filters.fields_of_study}})
+# ... more conditions ...
+bool_query = {"must": [multi_match]}
+if filter_clauses:
+    bool_query["filter"] = filter_clauses</pre>
+                </li>
+                <li><strong>Why a list first, not inline</strong>: each filter condition is independent. Building a list lets you use simple <code>.append()</code> per condition. The alternative — nesting each condition inside its own <code>if</code> block that mutates a dict — creates deeply indented code that's hard to read and easy to mess up.</li>
+                <li><strong>Is <code>"filter": []</code> actually a problem?</strong>: OpenSearch accepts and ignores an empty filter array — no error, no performance difference on its own. The real reason to omit it is DSL hygiene: a <code>{"bool": {"must": [...], "filter": []}}</code> is misleading — it implies filtering is happening when it isn't. Logs and debugging are cleaner without the empty key.</li>
+                <li><strong>Filter vs must — scoring impact</strong>: filter clauses do not affect the BM25 relevance score. A paper either passes the filter or it doesn't. Using <code>must</code> for filters would penalise papers that don't perfectly satisfy a numeric range — wrong semantics.</li>
+                <li><strong>Interview phrasing</strong>: "I build filter clauses incrementally into a list and only attach the list to the bool query if it's non-empty. This keeps the query builder readable — one append per filter type — and avoids polluting the DSL with empty arrays."</li>
+            </ul>`
+        },
+        {
             zone: "interview",
             domain: "OpenSearch / Search",
             week: 3,

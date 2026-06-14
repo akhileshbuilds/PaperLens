@@ -6,12 +6,13 @@
 <title>PaperLens — Overview & Progress Tracker</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;height:100%;overflow:hidden;background:#fff}
+html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;height:100%;overflow:hidden;background:#0B131B}
 .deck{display:flex;transition:transform .5s cubic-bezier(.4,0,.2,1);height:100vh}
 .slide{width:100vw;min-width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;padding:60px 80px 100px;position:relative;overflow:hidden}
 .slide-scroll{overflow-y:auto;align-items:flex-start;padding-top:40px;padding-bottom:120px}
-.slide-inner{max-width:1440px;width:100%}
-.s-light{background:#fff;color:#2E2E38}.s-dark{background:#0F1923;color:#fff}.s-accent{background:#0D2137;color:#fff}.s-warm{background:#1A1A2E;color:#fff}
+.slide-inner{max-width:1440px;width:100%;position:relative;z-index:1}
+/* Unified dark theme — every slide shares one consistent background */
+.s-light,.s-dark,.s-accent,.s-warm{background:radial-gradient(130% 130% at 50% -10%,#172834 0%,#0F1923 52%,#0A1118 100%);color:#fff}
 
 /* NAV */
 .nav-bar{position:fixed;bottom:0;left:0;right:0;height:52px;background:rgba(15,25,35,.97);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;gap:3px;z-index:100;border-top:1px solid rgba(255,255,255,.1);overflow-x:auto;padding:0 8px;flex-wrap:nowrap}
@@ -33,44 +34,45 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
 
 /* STATS */
 .stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:20px}
-.stat-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:16px;text-align:center}
-.stat-card-light{background:#FAFAFA;border:1.5px solid #E7E7EA}
+.stat-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:16px;text-align:center;transition:all .2s}
+.stat-card:hover{border-color:rgba(78,205,196,.4);background:rgba(78,205,196,.06)}
+.stat-card-light{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
 .stat-num{font-size:32px;font-weight:700;margin-bottom:2px}
 .stat-lbl{font-size:10px;color:#A0B4C8;text-transform:uppercase;letter-spacing:.5px}
-.stat-card-light .stat-lbl{color:#747480}
+.stat-card-light .stat-lbl{color:#A0B4C8}
 
 /* PROGRESS BAR */
 .prog-wrap{background:rgba(255,255,255,.08);border-radius:6px;height:8px;width:100%;margin-top:8px;overflow:hidden}
-.prog-wrap-light{background:#E7E7EA}
+.prog-wrap-light{background:rgba(255,255,255,.08)}
 .prog-bar{height:100%;border-radius:6px;transition:width .5s}
 .p-teal{background:#4ECDC4}.p-blue{background:#3B82F6}.p-purple{background:#8B5CF6}.p-orange{background:#F59E0B}
 
 /* GRIDS & CARDS */
 .grid{display:grid;gap:12px;margin-top:16px}
 .g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
-.card{background:#FAFAFA;border:1.5px solid #E7E7EA;border-radius:10px;padding:16px 18px;transition:all .2s}
-.card:hover{border-color:#4ECDC4;box-shadow:0 4px 16px rgba(0,0,0,.06);transform:translateY(-2px)}
-.dark-card{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1)}
-.dark-card:hover{border-color:#4ECDC4;background:rgba(78,205,196,.05)}
+.card{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1);border-radius:10px;padding:16px 18px;transition:all .2s}
+.card:hover{border-color:#4ECDC4;background:rgba(78,205,196,.05);box-shadow:0 10px 30px rgba(0,0,0,.35);transform:translateY(-2px)}
+.dark-card{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1);transition:all .2s}
+.dark-card:hover{border-color:#4ECDC4;background:rgba(78,205,196,.05);box-shadow:0 10px 30px rgba(0,0,0,.35);transform:translateY(-2px)}
 .dark-card .c-name{color:#fff}.dark-card .c-desc{color:#A0B4C8}
 .c-num{display:inline-block;width:24px;height:24px;border-radius:50%;text-align:center;line-height:24px;font-size:10px;font-weight:700;margin-bottom:6px}
 .cn-teal{background:#4ECDC4;color:#0F1923}.cn-blue{background:#3B82F6;color:#fff}.cn-purple{background:#8B5CF6;color:#fff}.cn-orange{background:#F59E0B;color:#0F1923}
-.c-name{font-size:14px;font-weight:700;color:#2E2E38;margin-bottom:4px}
-.c-desc{font-size:11px;color:#747480;line-height:1.5;margin-bottom:6px}
+.c-name{font-size:14px;font-weight:700;color:#fff;margin-bottom:4px}
+.c-desc{font-size:11px;color:#A0B4C8;line-height:1.5;margin-bottom:6px}
 .c-stat{font-size:10px;font-weight:600}
 
 /* FILE TABLES */
 .ftbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px}
 .ftbl th{text-align:left;padding:6px 10px;font-size:9px;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid rgba(255,255,255,.1);color:#A0B4C8}
 .ftbl td{padding:5px 10px;border-bottom:1px solid rgba(255,255,255,.05);color:#C4C4CD}
-.ftbl-light th{border-bottom:2px solid #E7E7EA;color:#747480}
-.ftbl-light td{border-bottom:1px solid #F0F0F0;color:#2E2E38}
+.ftbl-light th{border-bottom:2px solid rgba(255,255,255,.1);color:#A0B4C8}
+.ftbl-light td{border-bottom:1px solid rgba(255,255,255,.05);color:#C4C4CD}
 .ftbl td:first-child{font-family:'Cascadia Code','Fira Code','Consolas',monospace;font-size:10px;font-weight:600}
 .s-done{color:#4ECDC4}.s-wip{color:#F59E0B}.s-todo{color:#747480}
 
 /* SECTION */
 .sec{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-top:24px;margin-bottom:10px;padding-bottom:4px;border-bottom:2px solid rgba(255,255,255,.1)}
-.sec-light{border-bottom:2px solid #E7E7EA;color:#747480}
+.sec-light{border-bottom:2px solid rgba(255,255,255,.1);color:#A0B4C8}
 .sec-teal{color:#4ECDC4}.sec-blue{color:#3B82F6}.sec-purple{color:#8B5CF6}
 
 /* ARCH */
@@ -84,8 +86,8 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
 .tech-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}
 .tech-item{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px 12px;font-size:11px;color:#C4C4CD}
 .tech-item strong{color:#fff;display:block;margin-bottom:1px;font-size:12px}
-.tech-item-light{background:#FAFAFA;border:1.5px solid #E7E7EA;color:#2E2E38}
-.tech-item-light strong{color:#2E2E38}
+.tech-item-light{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#C4C4CD}
+.tech-item-light strong{color:#fff}
 
 /* TIMELINE */
 .timeline{display:flex;gap:0;margin-top:16px;width:100%}
@@ -100,6 +102,21 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
 .ptbl th{text-align:left;padding:8px 10px;font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:#A0B4C8;border-bottom:2px solid rgba(255,255,255,.1)}
 .ptbl td{padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.05);color:#C4C4CD}
 .ptbl td:first-child{font-weight:600;color:#4ECDC4}
+.ptbl tr{transition:background .15s}
+.ptbl tr:hover td{background:rgba(255,255,255,.03)}
+.ftbl tr:hover td,.ftbl-light tr:hover td{background:rgba(255,255,255,.03)}
+
+/* PREMIUM POLISH */
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+.tech-item,.tech-item-light{transition:all .18s}
+.tech-item:hover,.tech-item-light:hover{border-color:rgba(78,205,196,.45);background:rgba(78,205,196,.06);transform:translateY(-1px)}
+.title{text-shadow:0 1px 24px rgba(0,0,0,.25)}
+/* dark themed scrollbars for scrollable slides */
+.slide-scroll{scrollbar-width:thin;scrollbar-color:rgba(78,205,196,.35) transparent}
+.slide-scroll::-webkit-scrollbar{width:9px;height:9px}
+.slide-scroll::-webkit-scrollbar-track{background:transparent}
+.slide-scroll::-webkit-scrollbar-thumb{background:rgba(78,205,196,.3);border-radius:6px;border:2px solid transparent;background-clip:content-box}
+.slide-scroll::-webkit-scrollbar-thumb:hover{background:rgba(78,205,196,.55);background-clip:content-box}
 
 @media(max-width:1024px){.slide{padding:30px 30px 90px}.g3,.g4{grid-template-columns:1fr 1fr}.title{font-size:28px}}
 @media(max-width:640px){.g2,.g3,.g4{grid-template-columns:1fr}.stat-row{grid-template-columns:1fr 1fr}.title{font-size:22px}}
@@ -174,8 +191,8 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
       <div class="c-desc">Every session starts from scratch. Prior research, resolved contradictions, and accumulated domain knowledge are lost between sessions.</div>
     </div>
   </div>
-  <div style="margin-top:20px;background:#FFF7F7;border:1.5px solid #FECACA;border-radius:8px;padding:14px 20px">
-    <div style="font-size:13px;color:#7F1D1D;line-height:1.6"><strong>The gap:</strong> No existing tool handles cross-paper synthesis, contradiction detection, <em>and</em> persistent research memory — in a single, privacy-preserving system.</div>
+  <div style="margin-top:20px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:14px 20px">
+    <div style="font-size:13px;color:#FCA5A5;line-height:1.6"><strong style="color:#fff">The gap:</strong> No existing tool handles cross-paper synthesis, contradiction detection, <em>and</em> persistent research memory — in a single, privacy-preserving system.</div>
   </div>
 </div>
 </div>
@@ -378,38 +395,38 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
     <div class="card" style="border-top:4px solid #4ECDC4;padding:22px">
       <div style="font-size:32px;margin-bottom:12px">🎓</div>
       <div class="c-name" style="font-size:14px">Graduate Student & Postdoc</div>
-      <div style="margin:10px 0;padding:8px 12px;background:#F7F7F9;border-radius:6px;font-size:11px;color:#6B6B75;font-style:italic">"I spent 3 weeks manually reading 80 papers for my lit review and still missed key contradictions."</div>
-      <div style="font-size:11px;color:#2E2E38;line-height:1.6">Submit a research question, get a synthesized review with citations, contradictions flagged, and gaps identified — in hours, not weeks.</div>
+      <div style="margin:10px 0;padding:8px 12px;background:rgba(255,255,255,.05);border-left:2px solid rgba(255,255,255,.15);border-radius:6px;font-size:11px;color:#A0B4C8;font-style:italic">"I spent 3 weeks manually reading 80 papers for my lit review and still missed key contradictions."</div>
+      <div style="font-size:11px;color:#C4C4CD;line-height:1.6">Submit a research question, get a synthesized review with citations, contradictions flagged, and gaps identified — in hours, not weeks.</div>
       <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
-        <span style="background:#E0FAF9;color:#0D7B72;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">SYNTHESIS</span>
-        <span style="background:#E0FAF9;color:#0D7B72;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">CONTRADICTIONS</span>
-        <span style="background:#E0FAF9;color:#0D7B72;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">MEMORY</span>
+        <span style="background:rgba(78,205,196,.15);color:#4ECDC4;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">SYNTHESIS</span>
+        <span style="background:rgba(78,205,196,.15);color:#4ECDC4;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">CONTRADICTIONS</span>
+        <span style="background:rgba(78,205,196,.15);color:#4ECDC4;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">MEMORY</span>
       </div>
     </div>
     <div class="card" style="border-top:4px solid #3B82F6;padding:22px">
       <div style="font-size:32px;margin-bottom:12px">🏢</div>
       <div class="c-name" style="font-size:14px">Industry R&D Professional</div>
-      <div style="margin:10px 0;padding:8px 12px;background:#F7F7F9;border-radius:6px;font-size:11px;color:#6B6B75;font-style:italic">"I need to track state-of-the-art weekly across 5 domains, but cloud AI tools can't touch our IP."</div>
-      <div style="font-size:11px;color:#2E2E38;line-height:1.6">Daily Airflow ingestion keeps your knowledge base current. 100% local LLM — sensitive IP never leaves your machine. Agentic reasoning surfaces emerging trends.</div>
+      <div style="margin:10px 0;padding:8px 12px;background:rgba(255,255,255,.05);border-left:2px solid rgba(255,255,255,.15);border-radius:6px;font-size:11px;color:#A0B4C8;font-style:italic">"I need to track state-of-the-art weekly across 5 domains, but cloud AI tools can't touch our IP."</div>
+      <div style="font-size:11px;color:#C4C4CD;line-height:1.6">Daily Airflow ingestion keeps your knowledge base current. 100% local LLM — sensitive IP never leaves your machine. Agentic reasoning surfaces emerging trends.</div>
       <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
-        <span style="background:#DBEAFE;color:#1D4ED8;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">PRIVATE</span>
-        <span style="background:#DBEAFE;color:#1D4ED8;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">DAILY INGESTION</span>
-        <span style="background:#DBEAFE;color:#1D4ED8;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">REST API</span>
+        <span style="background:rgba(59,130,246,.15);color:#3B82F6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">PRIVATE</span>
+        <span style="background:rgba(59,130,246,.15);color:#3B82F6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">DAILY INGESTION</span>
+        <span style="background:rgba(59,130,246,.15);color:#3B82F6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">REST API</span>
       </div>
     </div>
     <div class="card" style="border-top:4px solid #8B5CF6;padding:22px">
       <div style="font-size:32px;margin-bottom:12px">💻</div>
       <div class="c-name" style="font-size:14px">Independent Researcher</div>
-      <div style="margin:10px 0;padding:8px 12px;background:#F7F7F9;border-radius:6px;font-size:11px;color:#6B6B75;font-style:italic">"I ask similar questions across months of research. I keep losing context and re-reading the same papers."</div>
-      <div style="font-size:11px;color:#2E2E38;line-height:1.6">90-day persistent memory means PaperLens remembers your research trajectory. Resume any session with full context. Ask via Telegram from anywhere.</div>
+      <div style="margin:10px 0;padding:8px 12px;background:rgba(255,255,255,.05);border-left:2px solid rgba(255,255,255,.15);border-radius:6px;font-size:11px;color:#A0B4C8;font-style:italic">"I ask similar questions across months of research. I keep losing context and re-reading the same papers."</div>
+      <div style="font-size:11px;color:#C4C4CD;line-height:1.6">90-day persistent memory means PaperLens remembers your research trajectory. Resume any session with full context. Ask via Telegram from anywhere.</div>
       <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
-        <span style="background:#EDE9FE;color:#5B21B6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">TELEGRAM</span>
-        <span style="background:#EDE9FE;color:#5B21B6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">90-DAY MEMORY</span>
-        <span style="background:#EDE9FE;color:#5B21B6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">200M PAPERS</span>
+        <span style="background:rgba(139,92,246,.15);color:#8B5CF6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">TELEGRAM</span>
+        <span style="background:rgba(139,92,246,.15);color:#8B5CF6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">90-DAY MEMORY</span>
+        <span style="background:rgba(139,92,246,.15);color:#8B5CF6;font-size:9px;font-weight:700;padding:2px 8px;border-radius:3px">200M PAPERS</span>
       </div>
     </div>
   </div>
-  <div style="margin-top:20px;background:#F7F7F9;border-radius:8px;padding:14px 20px;display:flex;gap:32px;flex-wrap:wrap;align-items:center">
+  <div style="margin-top:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:14px 20px;display:flex;gap:32px;flex-wrap:wrap;align-items:center">
     <div style="text-align:center"><div style="font-size:20px;font-weight:800;color:#4ECDC4">60+ hrs → &lt;8</div><div style="font-size:10px;color:#747480;text-transform:uppercase;letter-spacing:.5px">Review time</div></div>
     <div style="text-align:center"><div style="font-size:20px;font-weight:800;color:#3B82F6">150–400×</div><div style="font-size:10px;color:#747480;text-transform:uppercase;letter-spacing:.5px">Cache speedup</div></div>
     <div style="text-align:center"><div style="font-size:20px;font-weight:800;color:#8B5CF6">$0</div><div style="font-size:10px;color:#747480;text-transform:uppercase;letter-spacing:.5px">API cost (local)</div></div>
@@ -489,8 +506,8 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
       <div style="font-size:9px;color:#747480;margin-top:4px">Not started</div>
     </div>
   </div>
-  <div style="margin-top:20px;background:#F7F7F9;border-radius:8px;padding:14px 18px;font-size:11px;color:#2E2E38">
-    <strong>Daily Schedule (3-4 hours):</strong> Block 1 (1.5-2h) Track A/B coding → Block 2 (1-1.5h) Track C learning → Block 3 (30m) Docs & review
+  <div style="margin-top:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:14px 18px;font-size:11px;color:#C4C4CD">
+    <strong style="color:#fff">Daily Schedule (3-4 hours):</strong> Block 1 (1.5-2h) Track A/B coding → Block 2 (1-1.5h) Track C learning → Block 3 (30m) Docs & review
   </div>
 </div>
 </div>
@@ -614,19 +631,19 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
   <p class="subtitle">Bird's eye view of all 16 calendar weeks across 3 tracks and 4 phases.</p>
   <table class="ftbl ftbl-light" style="font-size:11px">
     <tr><th style="width:40px">CW</th><th>Track A — Backend</th><th>Track B — Frontend</th><th>Track C — Infra/Learning</th><th style="width:60px">Phase</th></tr>
-    <tr><td><strong>1</strong></td><td class="s-done">Backend W1 (Part 1) ✅</td><td class="s-todo">—</td><td class="s-todo">K8s basics</td><td rowspan="4" style="background:#E8F0FE;color:#1565C0;font-weight:700;text-align:center;font-size:10px;vertical-align:middle">P1<br>Found.</td></tr>
+    <tr><td><strong>1</strong></td><td class="s-done">Backend W1 (Part 1) ✅</td><td class="s-todo">—</td><td class="s-todo">K8s basics</td><td rowspan="4" style="background:rgba(59,130,246,.12);color:#7FB0F5;font-weight:700;text-align:center;font-size:10px;vertical-align:middle">P1<br>Found.</td></tr>
     <tr><td><strong>2</strong></td><td class="s-done">Backend W1 (Part 2) ✅</td><td class="s-todo">—</td><td class="s-todo">Deploy on Minikube</td></tr>
     <tr><td><strong>3</strong></td><td class="s-done">Backend W2 (Part 1) ✅</td><td class="s-todo">—</td><td class="s-todo">GitHub Actions CI</td></tr>
     <tr><td><strong>4</strong></td><td class="s-done">Backend W2 (Part 2) ✅</td><td class="s-todo">FE W1 (React shell)</td><td class="s-todo">Helm chart</td></tr>
-    <tr><td><strong>5</strong></td><td class="s-todo">Backend W3</td><td class="s-todo">FE W2 (Health)</td><td class="s-todo">MLflow + Classifier</td><td rowspan="4" style="background:#E6F4EA;color:#2E7D32;font-weight:700;text-align:center;font-size:10px;vertical-align:middle">P2<br>MLOps</td></tr>
+    <tr><td><strong>5</strong></td><td class="s-todo">Backend W3</td><td class="s-todo">FE W2 (Health)</td><td class="s-todo">MLflow + Classifier</td><td rowspan="4" style="background:rgba(34,197,94,.12);color:#6EE7A8;font-weight:700;text-align:center;font-size:10px;vertical-align:middle">P2<br>MLOps</td></tr>
     <tr><td><strong>6</strong></td><td class="s-todo">Backend W4</td><td class="s-todo">FE W3 (Search)</td><td class="s-todo">DistilBERT + LoRA</td></tr>
     <tr><td><strong>7</strong></td><td class="s-todo">Backend W5 (Part 1)</td><td class="s-todo">FE W3 (finish)</td><td class="s-todo">ONNX + BentoML</td></tr>
     <tr><td><strong>8</strong></td><td class="s-todo">Backend W5 (Part 2)</td><td class="s-todo">FE W4 (Chat)</td><td class="s-todo">BentoML deploy</td></tr>
-    <tr><td><strong>9</strong></td><td class="s-todo">Backend W6 (Part 1)</td><td class="s-todo">FE W4 (finish)</td><td class="s-todo">Terraform + GCP</td><td rowspan="4" style="background:#FFF3E0;color:#E65100;font-weight:700;text-align:center;font-size:10px;vertical-align:middle">P3<br>Infra</td></tr>
+    <tr><td><strong>9</strong></td><td class="s-todo">Backend W6 (Part 1)</td><td class="s-todo">FE W4 (finish)</td><td class="s-todo">Terraform + GCP</td><td rowspan="4" style="background:rgba(245,158,11,.12);color:#F5B547;font-weight:700;text-align:center;font-size:10px;vertical-align:middle">P3<br>Infra</td></tr>
     <tr><td><strong>10</strong></td><td class="s-todo">Backend W6 (Part 2)</td><td class="s-todo">FE W5 (Routing)</td><td class="s-todo">GKE via Terraform</td></tr>
     <tr><td><strong>11</strong></td><td class="s-todo">Polish + bugs</td><td class="s-todo">FE W5 (finish)</td><td class="s-todo">Prometheus + DevSecOps</td></tr>
     <tr><td><strong>12</strong></td><td class="s-todo">Polish + bugs</td><td class="s-todo">FE W6 (Production)</td><td class="s-todo">OPA policies</td></tr>
-    <tr><td><strong>13</strong></td><td class="s-todo">Backend W7</td><td class="s-todo">FE W6 (finish)</td><td class="s-todo">Argo CD GitOps</td><td rowspan="4" style="background:#F3E5F5;color:#6A1B9A;font-weight:700;text-align:center;font-size:10px;vertical-align:middle">P4<br>Adv.</td></tr>
+    <tr><td><strong>13</strong></td><td class="s-todo">Backend W7</td><td class="s-todo">FE W6 (finish)</td><td class="s-todo">Argo CD GitOps</td><td rowspan="4" style="background:rgba(139,92,246,.12);color:#B79DF5;font-weight:700;text-align:center;font-size:10px;vertical-align:middle">P4<br>Adv.</td></tr>
     <tr><td><strong>14</strong></td><td class="s-todo">Backend W7 (finish)</td><td class="s-todo">—</td><td class="s-todo">Ragas + Evidently</td></tr>
     <tr><td><strong>15</strong></td><td class="s-todo">Backend W8</td><td class="s-todo">—</td><td class="s-todo">AI Safety (Presidio)</td></tr>
     <tr><td><strong>16</strong></td><td class="s-todo">Backend W8 (finish)</td><td class="s-todo">—</td><td class="s-todo">Portfolio polish</td></tr>
@@ -755,7 +772,7 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
   <div class="sec sec-light" style="color:#4ECDC4">Calendar Week 5</div>
   <div style="font-size:11px;color:#747480;margin-bottom:8px"><span class="trk trk-a">Track A</span> Backend W3: BM25 Search + S2 Expansion + EDA — 23 files</div>
   <table class="ftbl ftbl-light" data-sync="backend:bw3:0:2"><tr><th>File</th><th>Purpose</th><th>St</th></tr>
-    <tr><td colspan="3" style="background:#EFF7F6;color:#2D9C8C;font-size:10px;font-weight:600;padding:3px 8px;letter-spacing:0.4px">BM25 Search (tasks 1–9)</td></tr>
+    <tr><td colspan="3" style="background:rgba(78,205,196,.1);color:#4ECDC4;font-size:10px;font-weight:600;padding:3px 8px;letter-spacing:0.4px">BM25 Search (tasks 1–9)</td></tr>
     <tr><td>opensearch/index_config_hybrid.py</td><td>Index mapping (text+keyword+vector, boosts, analyzer)</td><td class="s-todo">❌</td></tr>
     <tr><td>opensearch/query_builder.py</td><td>BM25 query DSL (multi-match, filters, highlights)</td><td class="s-todo">❌</td></tr>
     <tr><td>opensearch/client.py</td><td>OpenSearch client (health, indices, search)</td><td class="s-todo">❌</td></tr>
@@ -763,13 +780,13 @@ html,body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;hei
     <tr><td>schemas/api/search.py</td><td>HybridSearchRequest, SearchHit, SearchResponse</td><td class="s-todo">❌</td></tr>
     <tr><td>routers/hybrid_search.py</td><td>POST /hybrid-search</td><td class="s-todo">❌</td></tr>
     <tr><td>3 test files</td><td>Query builder, endpoint, schema tests</td><td class="s-todo">❌</td></tr>
-    <tr><td colspan="3" style="background:#EFF7F6;color:#2D9C8C;font-size:10px;font-weight:600;padding:3px 8px;letter-spacing:0.4px">S2 API Expansion (tasks 10–14)</td></tr>
+    <tr><td colspan="3" style="background:rgba(78,205,196,.1);color:#4ECDC4;font-size:10px;font-weight:600;padding:3px 8px;letter-spacing:0.4px">S2 API Expansion (tasks 10–14)</td></tr>
     <tr><td>semantic_scholar/client.py</td><td>Add get_paper(paper_id) — universal resolver: S2 SHA, DOI:, ARXIV:, PMID:, CorpusId:, URL:</td><td class="s-todo">❌</td></tr>
     <tr><td>semantic_scholar/client.py</td><td>Add search_papers_bulk() — token-based pagination (10M cap), boolean query syntax, sort by date/citations</td><td class="s-todo">❌</td></tr>
     <tr><td>schemas/api/search.py</td><td>Extend SearchFilters: year, venue, publication_types, min_citation_count, publication_date_or_year, open_access_pdf</td><td class="s-todo">❌</td></tr>
     <tr><td>semantic_scholar/client.py</td><td>Wire all S2 filter params into search_papers() + search_papers_bulk()</td><td class="s-todo">❌</td></tr>
     <tr><td>tests/unit/services/test_semantic_scholar_client.py</td><td>Tests: get_paper (success, 404, multiple ID types), search_papers_bulk (token pagination, boolean query, sort, filters)</td><td class="s-todo">❌</td></tr>
-    <tr><td colspan="3" style="background:#EFF7F6;color:#2D9C8C;font-size:10px;font-weight:600;padding:3px 8px;letter-spacing:0.4px">Event-Driven Architecture (tasks 15–23)</td></tr>
+    <tr><td colspan="3" style="background:rgba(78,205,196,.1);color:#4ECDC4;font-size:10px;font-weight:600;padding:3px 8px;letter-spacing:0.4px">Event-Driven Architecture (tasks 15–23)</td></tr>
     <tr><td>events/__init__.py</td><td>Package init, re-export EventBus, BaseEvent</td><td class="s-todo">❌</td></tr>
     <tr><td>events/base.py</td><td>BaseEvent(BaseModel) — event_id (UUID), timestamp (datetime), event_type (str). Pydantic for clean JSON serialization → Redis Streams in W6.</td><td class="s-todo">❌</td></tr>
     <tr><td>events/types.py</td><td>PaperIngested(BaseEvent): paper_id, s2_paper_id, has_pdf, chunk_count. PaperIndexed(BaseEvent): emitted after OpenSearch indexing.</td><td class="s-todo">❌</td></tr>
@@ -1279,8 +1296,8 @@ START → guardrail → [in-scope?]
       <div class="c-desc">DistilBERT fine-tuned on abstracts • LoRA (0.45% params) • MLflow experiments + registry • W&B free tier • BentoML serving • ONNX export (1.5-3x speedup) • ML CI/CD pipeline with quality gates</div>
     </div>
   </div>
-  <div style="margin-top:20px;background:#F7F7F9;border:1px solid #E7E7EA;border-radius:8px;padding:14px 18px;font-size:12px;color:#2E2E38;font-style:italic">
-    <strong>Business framing:</strong> PaperLens reduces literature review time from 60+ hours to under 8 hours. Sub-100ms cached responses (150-400x speedup). 200M+ paper corpus. 13 Docker services.
+  <div style="margin-top:20px;background:rgba(78,205,196,.08);border:1px solid rgba(78,205,196,.25);border-radius:8px;padding:14px 18px;font-size:12px;color:#C4C4CD;font-style:italic">
+    <strong style="color:#4ECDC4">Business framing:</strong> PaperLens reduces literature review time from 60+ hours to under 8 hours. Sub-100ms cached responses (150-400x speedup). 200M+ paper corpus. 13 Docker services.
   </div>
   <div style="margin-top:20px">
     <div class="sec sec-light" style="color:#4ECDC4">Interview Preparation Map</div>
