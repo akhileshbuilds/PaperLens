@@ -1,6 +1,5 @@
 """
-File for OpenSearch index configuration for hybrid search.
-This module defines the index configuration settings for OpenSearch, specifically tailored for hybrid search functionality.
+File for OpenSearch index configuration for hybrid search. This module defines the index configuration settings for OpenSearch, specifically tailored for hybrid search functionality.
 """
 
 _INDEX_SETTINGS: dict = {
