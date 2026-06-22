@@ -12,7 +12,11 @@ from fastapi import FastAPI
 
 # Import internal modules
 from src.db.factory import make_database
+
+# Import API routers
 from src.routers.health import health_router
+from src.routers.hybrid_search import hybrid_search_router
+from src.services.opensearch.factory import make_opensearch_client
 from src.settings.config import get_settings
 from src.settings.logging import setup_logging
 
@@ -39,7 +43,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     database = await make_database()
     app.state.database = database
 
-    # Initialize other services (e.g., OpenSearch, Telegram, etc.) and store in app state as needed
+    # Initialize OpenSearch client, set up indices, and store in app state
+    opensearch_client = make_opensearch_client()
+    await opensearch_client.setup_indices()
+    app.state.opensearch_client = opensearch_client
 
     logger.info("PaperLens API started successfully")
 
@@ -47,6 +54,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Perform any necessary cleanup on shutdown
     logger.info("Shutting down PaperLens API...")
+
+    # Close OpenSearch client
+    await app.state.opensearch_client.close()
+    logger.info("OpenSearch client closed")
 
     # Close database connection
     await app.state.database.close()
@@ -67,6 +78,10 @@ app = FastAPI(
 # Import and include API routers
 app.include_router(
     health_router,
+    prefix="/api/v1",
+)
+app.include_router(
+    hybrid_search_router,
     prefix="/api/v1",
 )
 

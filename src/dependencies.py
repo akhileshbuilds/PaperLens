@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 # Import internal modules
 from src.db.interfaces.base import BaseDatabase
+from src.services.opensearch.client import OpenSearchClient
 from src.settings.config import Settings
 
 
@@ -30,7 +31,19 @@ def get_database(request: Request) -> BaseDatabase:
     :param request: FastAPI Request object
     :return: Database instance
     """
+
     return request.app.state.database
+
+
+def get_opensearch_client(request: Request) -> OpenSearchClient:
+    """
+    Get the OpenSearch client instance from the application state.
+
+    :param request: FastAPI Request object
+    :return: OpenSearch client instance
+    """
+
+    return request.app.state.opensearch_client
 
 
 async def get_db_session(database: Annotated[BaseDatabase, Depends(get_database)]) -> AsyncGenerator[AsyncSession, None]:
@@ -40,6 +53,7 @@ async def get_db_session(database: Annotated[BaseDatabase, Depends(get_database)
     :param database: Database instance injected by FastAPI
     :return: Database session
     """
+
     async with database.get_session() as session:
         yield session
 
@@ -48,3 +62,4 @@ async def get_db_session(database: Annotated[BaseDatabase, Depends(get_database)
 SettingsDependency = Annotated[Settings, Depends(get_settings)]
 DatabaseDependency = Annotated[BaseDatabase, Depends(get_database)]
 SessionDependency = Annotated[AsyncSession, Depends(get_db_session)]
+OpenSearchClientDependency = Annotated[OpenSearchClient, Depends(get_opensearch_client)]
