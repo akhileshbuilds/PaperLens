@@ -11,13 +11,16 @@ import pytest
 
 # Internal modules
 from src.schemas.pdf_parser.models import PaperSection, ParserType, PdfContent
-from src.schemas.semantic_scholar.paper import PaperCreate
 from src.services.metadata_fetcher import MetadataFetcherService
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 @pytest.fixture
-def metadata_fetcher(mock_settings, mock_semantic_scholar_client, mock_pdf_parser) -> MetadataFetcherService:
+def metadata_fetcher(
+    mock_settings,
+    mock_semantic_scholar_client,
+    mock_pdf_parser,
+) -> MetadataFetcherService:
     """A MetadataFetcherService with all dependencies mocked."""
     return MetadataFetcherService(
         semantic_scholar_client=mock_semantic_scholar_client,
@@ -42,7 +45,11 @@ def sample_pdf_content() -> PdfContent:
 
 
 # ── fetch_and_process_papers — orchestration ──────────────────────────────────
-async def test_fetch_no_papers_returns_zero_stats(metadata_fetcher, mock_semantic_scholar_client, mock_async_session):
+async def test_fetch_no_papers_returns_zero_stats(
+    metadata_fetcher,
+    mock_semantic_scholar_client,
+    mock_async_session,
+):
     """When search returns no papers, returns stats with all zeros and makes no DB calls."""
     mock_semantic_scholar_client.search_papers.return_value = []
 
@@ -53,7 +60,11 @@ async def test_fetch_no_papers_returns_zero_stats(metadata_fetcher, mock_semanti
     mock_async_session.begin_nested.assert_not_called()
 
 
-async def test_fetch_search_fails_returns_error_in_stats(metadata_fetcher, mock_semantic_scholar_client, mock_async_session):
+async def test_fetch_search_fails_returns_error_in_stats(
+    metadata_fetcher,
+    mock_semantic_scholar_client,
+    mock_async_session,
+):
     """When search_papers raises, error is captured in stats and pipeline returns early."""
     mock_semantic_scholar_client.search_papers.side_effect = Exception("S2 API down")
 
@@ -150,7 +161,10 @@ async def test_fetch_download_failure_increments_failed(
 
 
 # ── _download_and_parse_pdf — internal logic ──────────────────────────────────
-async def test_download_and_parse_no_pdf_url(metadata_fetcher, sample_s2_paper_no_pdf):
+async def test_download_and_parse_no_pdf_url(
+    metadata_fetcher,
+    sample_s2_paper_no_pdf,
+):
     """Paper without openAccessPdf → returns (paper, False, None) immediately."""
     paper, is_downloaded, pdf_content = await metadata_fetcher._download_and_parse_pdf(sample_s2_paper_no_pdf)
 
@@ -160,7 +174,10 @@ async def test_download_and_parse_no_pdf_url(metadata_fetcher, sample_s2_paper_n
     metadata_fetcher.semantic_scholar_client.download_pdf.assert_not_called()
 
 
-async def test_download_and_parse_download_fails(metadata_fetcher, sample_semantic_paper):
+async def test_download_and_parse_download_fails(
+    metadata_fetcher,
+    sample_semantic_paper,
+):
     """download_pdf returns None → returns (paper, False, None)."""
     metadata_fetcher.semantic_scholar_client.download_pdf.return_value = None
 
