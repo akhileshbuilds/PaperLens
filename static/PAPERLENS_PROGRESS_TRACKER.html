@@ -452,7 +452,7 @@ const DATA = {
       ]
     },
     {
-      id: 'bw3', week: '3', title: 'BM25 Search (OpenSearch)',
+      id: 'bw3', week: '3', title: 'BM25 Search + EventBus (OpenSearch + EDA)',
       groups: [
         { label: 'OpenSearch Service', files: [
           { path: 'src/services/opensearch/index_config_hybrid.py', desc: 'Index mapping config' },
@@ -465,10 +465,26 @@ const DATA = {
           { path: 'src/schemas/api/search.py', desc: 'Search request/response' },
           { path: 'src/routers/hybrid_search.py', desc: 'Search endpoint' },
         ]},
+        { label: 'Event-Driven Architecture', files: [
+          { path: 'src/events/base.py', desc: 'BaseEvent (event_id + timestamp)' },
+          { path: 'src/events/types.py', desc: 'PaperIngested event' },
+          { path: 'src/events/bus.py', desc: 'EventBus(ABC) + InProcessEventBus' },
+          { path: 'src/events/handlers.py', desc: 'OpenSearchIndexHandler' },
+          { path: 'src/events/factory.py', desc: 'make_event_bus()' },
+          { path: 'src/events/__init__.py', desc: 'Events package exports' },
+        ]},
+        { label: 'Refactoring', files: [
+          { path: 'src/services/metadata_fetcher.py [W3]', desc: 'Inject EventBus, publish after commit' },
+          { path: 'airflow/dags/s2_ingestion/common.py [W3]', desc: 'Wire EventBus + OpenSearchIndexHandler' },
+          { path: 'src/dependencies.py [W3]', desc: 'Add OpenSearchClientDependency' },
+          { path: 'src/main.py [W3]', desc: 'Lifespan: init + close OpenSearch client' },
+        ]},
         { label: 'Tests', files: [
-          { path: 'tests/unit/services/test_opensearch_query_builder.py', desc: 'Query builder tests' },
-          { path: 'tests/unit/schemas/test_search.py', desc: 'Schema validation tests' },
-          { path: 'tests/api/routers/test_hybrid_search.py', desc: 'Search endpoint tests' },
+          { path: 'tests/unit/services/test_opensearch_query_builder.py', desc: 'Query builder tests (16)' },
+          { path: 'tests/unit/services/test_event_bus.py', desc: 'EventBus tests (6)' },
+          { path: 'tests/unit/services/test_handlers.py', desc: 'Handler tests (4)' },
+          { path: 'tests/unit/schemas/test_search_schema.py', desc: 'Schema validation tests (13)' },
+          { path: 'tests/api/routers/test_hybrid_search.py', desc: 'Search endpoint tests (7)' },
         ]},
       ]
     },

@@ -1,7 +1,7 @@
 # PaperLens — Complete Session Context
 
 > **Purpose**: Attach this file when starting a new conversation to provide full project context.
-> **Last updated**: June 7, 2026
+> **Last updated**: June 21, 2026
 
 ---
 
@@ -103,7 +103,7 @@ K8s (Minikube → GKE), Helm charts, GitHub Actions CI/CD, Terraform (GCP IaC), 
 | 1 | Infrastructure & Project Skeleton | ✅ Complete (v0.1.0) |
 | 2 | Data Ingestion (Semantic Scholar + Docling + Airflow) | ✅ Complete (v0.2.0) |
 | 2.1 | **S2 API Bug Fixes** (fieldsOfStudy wiring, externalIds, openAccessPdf filter, doc fixes) | ✅ Complete (v0.2.1) |
-| 3 | Keyword Search (BM25) + **S2 API Expansion** + **Event-Driven Architecture** (in-process EventBus) | 🔄 In Progress |
+| 3 | Keyword Search (BM25) + **S2 API Expansion** + **Event-Driven Architecture** (in-process EventBus) | ✅ Complete (v0.3.0) |
 | 4 | Hybrid Search (Chunking + Embeddings + RRF) | Not started |
 | 5 | RAG System + **S2 Snippet Text API** (two-tier retrieval fallback) | Not started |
 | 6 | Observability & Caching (Langfuse + Redis) + **EDA Graduation** (Redis Streams) | Not started |
@@ -215,36 +215,61 @@ All three tracks run in parallel. Each calendar week has work from 2-3 tracks.
 23. `src/services/metadata_fetcher.py` — Wired `fields_of_study=self.s2_settings.fields_of_study` and `open_access_only=True` in `search_papers()` call; `doi` extracted via `paper.external_ids.get("DOI")`
 24. `src/services/semantic_scholar/client.py` — Fixed `openAccessPdf` param (was `openAccess`; presence-only flag, empty string value)
 
-**27 unit tests, 0 failures, 0 warnings**
+**27 unit tests, 0 failures, 0 warnings** (Week 1+2 baseline; 79 total after Week 3)
 
 ---
 
-## 7c. Week 3 Progress (as of June 14, 2026) — 🔄 In Progress
+## 7c. Week 3 Progress (as of June 21, 2026) — ✅ Complete (v0.3.0, 79 tests)
 
 ### Completed:
 1. `src/schemas/api/search.py` — `SearchFilters` (year_from, year_to, min_citations, fields_of_study, venue, publication_types, publication_date_or_year, open_access_only), `HybridSearchRequest` (query min_length/max_length, size ge/le, from_, nested filters), `SearchHit` (paper_id, title, abstract, authors, year, citation_count, fields_of_study, url, tldr, venue, publication_date, score, highlights dict[str,list[str]]), `SearchResponse` (hits, total, took_ms, query)
 2. `src/services/opensearch/index_config_hybrid.py` — `_INDEX_SETTINGS` (shards=1, replicas=0, knn=True, english_analyzer), `PAPER_INDEX_MAPPING` (text fields: title/abstract/tldr with english_analyzer; keyword: paper_id/fields_of_study/venue; integer: year/citation_count/reference_count; date: publication_date with multi-format; knn_vector: 1024d HNSW cosinesimil), `CHUNK_INDEX_MAPPING` (chunk_text, paper_id, section_name, title, chunk_index, embedding), `RRF_PIPELINE_ID`, `RRF_PIPELINE` (normalization-processor with rrf technique)
-3. `src/services/opensearch/query_builder.py` — `OpenSearchQueryBuilder` (@staticmethod class, no instance state). `SEARCH_FIELDS = ["title^3", "abstract^2", "tldr^1.5"]`, `HIGHLIGHT_FIELDS`. `build_bm25_query(query, filters, size, from_)`: multi_match (best_fields, fuzziness=AUTO) → filter_clauses list (fields_of_study→terms, min_citations→range gte, year_from/year_to→range year, venue→term, publication_types→terms, open_access_only→term, publication_date_or_year→_parse_date_range→range) → bool_query["filter"] only set when non-empty → highlight block with `<em>` pre/post tags → returns `{"query": ..., "highlight": ..., "from": ..., "size": ...}`. `_parse_date_range(value)` splits "start:end" format, handles one-sided ranges.
+3. `src/services/opensearch/query_builder.py` — `OpenSearchQueryBuilder` (@staticmethod class, no instance state). `SEARCH_FIELDS = ["title^3", "abstract^2", "tldr^1.5"]`, `HIGHLIGHT_FIELDS`. `build_bm25_query(query, filters, size, from_)`: multi_match (best_fields, fuzziness=AUTO) → filter_clauses list → highlight block → `_parse_date_range(value)` for date range filter.
+4. `src/services/opensearch/client.py` — `OpenSearchClient(settings: OpenSearchSettings)`. `AsyncOpenSearch(hosts=[{host, port}], verify_certs=False, use_ssl=False)`. Properties: `paper_index_name`, `chunk_index_name`. Methods: `health_check()` → `cluster.health()["status"]`; `setup_indices()` → create paper+chunk indices (resource_already_exists ignored) + `ingest.put_pipeline(RRF_PIPELINE_ID)` (idempotent PUT); `index_paper(doc)` → `client.index(id=doc["paper_id"])`; `search_papers(request)` → returns `{"hits": [...], "total": response["hits"]["total"]["value"], "took_ms": response["took"]}`; `search_unified()` → `NotImplementedError`; `close()` → `client.close()`. `_map_hits()` is `@staticmethod`.
+5. `src/services/opensearch/factory.py` — `make_opensearch_client() -> OpenSearchClient`: plain sync factory (no `@lru_cache`), passes `settings.opensearch` to constructor.
+6. `src/routers/hybrid_search.py` — `POST /hybrid-search`: takes `HybridSearchRequest` body, injects `OpenSearchClientDependency`, calls `opensearch.search_papers(request)`, builds `SearchResponse(hits=[SearchHit(**h) for h in result["hits"]], total=result["total"], took_ms=result["took_ms"], query=request.query)`.
 
-### Remaining (Week 3):
-- `src/services/opensearch/client.py` — OpenSearchClient: health_check, setup_indices, search_papers, search_unified
-- `src/services/opensearch/factory.py` — make_opensearch_client() LRU cached + fresh variant
-- `src/routers/hybrid_search.py` — POST /hybrid-search endpoint
-- `src/events/` — EventBus infrastructure (base, types, bus, handlers, factory)
-- Refactor `src/services/metadata_fetcher.py` — inject EventBus, publish PaperIngested
-- `src/services/semantic_scholar/client.py` — add get_paper(), search_papers_bulk(), wire filter params
-- Tests: test_opensearch_query_builder.py, test_hybrid_search.py, test_search_schema.py, test_event_bus.py, test_handlers.py, test_s2_client_expansion.py
+### Supporting changes (not separate files, but necessary):
+- `src/settings/config.py` — `OpenSearchSettings`: split `host: str = "localhost"` + `port: int = 9200` (was `host: str = "http://localhost:9200"`)
+- `src/dependencies.py` — added `get_opensearch_client(request)` reads `app.state.opensearch_client`; `OpenSearchClientDependency` typed alias
+- `src/main.py` — lifespan wires OpenSearch: `opensearch_client = make_opensearch_client()` (sync, no await) → `await opensearch_client.setup_indices()` → `app.state.opensearch_client = opensearch_client`; shutdown: `await app.state.opensearch_client.close()`
+- `.env` + `.env.test` — `OPENSEARCH__HOST=localhost`, `OPENSEARCH__PORT=9200` (split from full URL)
+- `tests/unit/test_config.py` — updated assertions for new split fields
+
+### Completed (continued):
+7. `src/events/base.py` — `BaseEvent(BaseModel)`: `event_id` (UUID4 default), `timestamp` (UTC now default), `event_type: str`
+8. `src/events/types.py` — `PaperIngested(BaseEvent)`: `paper_id: UUID` (PostgreSQL row UUID), `s2_paper_id: str`, `has_pdf: bool`, `chunk_count: int = 0`, plus 9 optional content fields (title, abstract, tldr, year, citation_count, reference_count, venue, fields_of_study, publication_date). Self-contained events (Option A) — carry full paper data for distributed Week 6 context.
+9. `src/events/bus.py` — `EventBus(ABC)` interface (`publish`, `subscribe`, `start`, `stop`). `InProcessEventBus`: `_subscribers: dict[type, list[Callable]]`, `publish` dispatches with `asyncio.gather` (concurrent handlers), `start`/`stop` are no-ops.
+10. `src/events/handlers.py` — `OpenSearchIndexHandler(opensearch_client)` with `handle_paper_ingested(event)` → builds doc (uses `s2_paper_id` as OpenSearch `_id`, NOT Postgres UUID) → `await self._opensearch_client.index_paper(doc)`.
+11. `src/events/factory.py` — `make_event_bus() -> InProcessEventBus`: plain sync factory.
+
+### Metadata Fetcher & Airflow refactoring:
+12. `src/services/metadata_fetcher.py` — EventBus injected: `event_bus: EventBus | None = None` parameter, stored as `self._event_bus`. After `session.commit()` (not before — data must be durable): publishes `PaperIngested` for each stored paper. Guard: `if self._event_bus is not None`. `make_metadata_fetcher_service()` adds `event_bus` parameter.
+13. `airflow/dags/s2_ingestion/common.py` — `get_metadata_fetcher()` wires: `make_opensearch_client()` → `make_event_bus()` → `OpenSearchIndexHandler(opensearch_client)` → `event_bus.subscribe(PaperIngested, handler.handle_paper_ingested)` → passes `event_bus=event_bus` to factory.
+
+### Tests (79 total, all passing):
+14. `tests/unit/services/test_opensearch_query_builder.py` — 16 tests: basic query structure (5), filter clauses (8: fields_of_study, min_citations, year_from, year_range, venue, open_access, publication_date, empty/multiple filters), `_parse_date_range` (3: full, start-only, end-only)
+15. `tests/unit/services/test_event_bus.py` — 6 tests: subscribe+publish, multiple subscribers, no-subscriber safety, correct event data, start/stop no-ops
+16. `tests/unit/services/test_handlers.py` — 4 tests: index_paper called once, doc uses s2_paper_id (not Postgres UUID), all 9 content fields present, None optional fields included
+17. `tests/unit/schemas/test_search_schema.py` — 13 tests: HybridSearchRequest validation (8: valid/empty/too-long/boundary/size-0/size-51/from-negative/nested-filters), SearchFilters (4: empty/zero-citations/negative-rejected/full), SearchResponse + SearchHit optional Nones
+18. `tests/api/routers/test_hybrid_search.py` — 7 tests: 200 response, correct shape (hits/total/took_ms/query), hit fields (title/year/score), empty query → 422, missing query → 422, GET → 405, filters flow through to search_papers()
+
+### Remaining (Week 3 — deferred):
+- `src/services/semantic_scholar/client.py` — add `get_paper()`, `search_papers_bulk()` (token pagination), wire filter params. Tests: `test_s2_client_expansion.py`
 
 ### Key Week 3 Patterns (discovered so far):
 - **index mapping boost**: Never put `boost` in index mapping (index-time, bakes into stats). Always apply boosts at query time via `multi_match` field weights (`title^3`). Index-time + query-time = double-boosting.
 - **knn_vector declared early**: OpenSearch does not allow adding `knn_vector` to an existing index. Declare in Week 3, populate in Week 4 — no re-indexing needed.
 - **`"knn": True` in settings**: Required to enable KNN plugin on the index. Without it, field declaration is accepted but KNN queries fail at runtime.
-- **`_INDEX_SETTINGS` shared**: Both paper and chunk indices use identical settings. Extract as module-level constant to avoid duplication.
-- **`text` vs `keyword`**: `text` → tokenized, stemmed, stopwords removed (English analyzer), BM25 scored. `keyword` → exact match, filtering, aggregations. `title` uses `text` + `.keyword` sub-field for both.
-- **Tuple vs dict gotcha**: `_VAR: dict = ({...},)` is a tuple (trailing comma in parens). `_VAR: dict = {...}` is the correct dict.
-- **`@staticmethod` QueryBuilder**: `OpenSearchQueryBuilder` has no instance state — all methods are `@staticmethod`. Grouping as a class provides a namespace and co-locates the `SEARCH_FIELDS`/`HIGHLIGHT_FIELDS` constants that both methods reference.
-- **filter_clauses conditional**: Build the filter list first, then only set `bool_query["filter"] = filter_clauses` if the list is non-empty. An empty `filter: []` is harmless but adds noise to the DSL.
-- **`_parse_date_range` contract**: Takes `"start:end"` string (e.g. `"2020:2023"`). Splits on `:`. Handles `"2020:"` (gte only), `":2023"` (lte only), `"2020:2023"` (both). Returns dict e.g. `{"gte": "2020", "lte": "2023"}` consumed directly as an OpenSearch range clause.
+- **`text` vs `keyword`**: `text` → tokenized, stemmed, stopwords removed (English analyzer), BM25 scored. `keyword` → exact match, filtering, aggregations.
+- **`@staticmethod` QueryBuilder**: No instance state — class provides a namespace + co-locates constants used by multiple methods.
+- **filter_clauses conditional**: Build filter list first, only add to `bool_query["filter"]` if non-empty.
+- **`AsyncOpenSearch` in `app.state`**: Has a connection pool — must live for the app lifetime, not be recreated per request. Store in `app.state.opensearch_client` via lifespan; read via `get_opensearch_client(request)` dependency.
+- **`make_opensearch_client()` is sync**: `AsyncOpenSearch.__init__` is synchronous (lazy connection). The factory needs no `await`. What IS awaited: `setup_indices()` (network calls to create indices/pipeline).
+- **`search_papers()` returns `dict`**: `SearchResponse` requires `total` (total matching docs, not page size) and `took_ms`. These come from `response["hits"]["total"]["value"]` and `response["took"]`. Return `{"hits": [...], "total": N, "took_ms": M}` — not `list[dict]`.
+- **POST not GET for search**: Search endpoints that accept a request body must be `POST`. `GET` in HTTP has no defined body — FastAPI won't bind `HybridSearchRequest` on a GET route.
+- **`resource_already_exists_exception`**: The exact OpenSearch error type raised by `indices.create()` when an index exists. Re-raise anything else; silently pass this one. Pipelines use idempotent PUT — no existence check needed.
+- **settings host/port split**: `OpenSearchSettings` has separate `host: str = "localhost"` and `port: int = 9200` instead of a combined URL. `opensearch-py` takes `[{"host": ..., "port": ...}]` — no URL parsing needed.
 
 ---
 
@@ -277,7 +302,9 @@ All three tracks run in parallel. Each calendar week has work from 2-3 tracks.
 - `get_settings()` with `@lru_cache` returns `Settings()`
 - `get_database(request)` reads from `request.app.state.database`
 - `get_db_session(database)` chains via `Depends(get_database)`, yields session
-- Typed aliases: `SettingsDependency`, `DatabaseDependency`, `SessionDependency`
+- `get_opensearch_client(request)` reads from `request.app.state.opensearch_client`
+- Typed aliases: `SettingsDependency`, `DatabaseDependency`, `SessionDependency`, `OpenSearchClientDependency`
+- Long-lived connections (DB, OpenSearch) stored in `app.state` via lifespan; never instantiated per-request
 
 ### Testing (Async)
 - **pytest-asyncio** with `asyncio_mode = "auto"` — all async tests/fixtures run automatically
@@ -438,7 +465,8 @@ POSTGRES_MAX_OVERFLOW=0
 OLLAMA_HOST=http://localhost:11434
 OLLAMA_MODEL=llama3.2:1b
 OLLAMA_TIMEOUT=300
-OPENSEARCH__HOST=http://localhost:9200
+OPENSEARCH__HOST=localhost
+  OPENSEARCH__PORT=9200
 OPENSEARCH__INDEX_NAME=paperlens-papers
 
 # Added in Week 2

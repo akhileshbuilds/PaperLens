@@ -1233,6 +1233,53 @@ if filter_clauses:
             </ul>`
         },
 
+        // ── Week 3: OpenSearch Client & Router ────────────────
+        {
+            zone: "zone1",
+            domain: "OpenSearch / Search",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "Why is `AsyncOpenSearch` stored in `app.state` and injected via a dependency, rather than created fresh per-request with `Depends(make_opensearch_client)`?",
+            answer: `<strong>AsyncOpenSearch maintains a connection pool. Creating one instance per request destroys the pool and defeats its purpose.</strong>
+            <ul>
+                <li><strong>What a connection pool is</strong>: a set of persistent TCP connections to OpenSearch that are reused across requests. Establishing a TCP connection takes ~1-10ms. For a search endpoint receiving 100 req/s, that's 100-1000ms of wasted overhead per second — just for connection setup.</li>
+                <li><strong>The correct lifetime</strong>: one <code>AsyncOpenSearch</code> instance per application process. Created at startup, closed at shutdown. All concurrent requests share the same pool.</li>
+                <li><strong>FastAPI lifespan pattern</strong>: create in <code>@asynccontextmanager async def lifespan(app)</code> → store in <code>app.state.opensearch_client</code> → read in <code>get_opensearch_client(request): return request.app.state.opensearch_client</code> → expose as <code>OpenSearchClientDependency</code>. Same pattern as the database.</li>
+                <li><strong>Why not @lru_cache on the factory?</strong>: <code>@lru_cache</code> on a module-level function works but makes the app harder to test (cached state persists between tests). Lifespan + <code>app.state</code> scopes the lifetime clearly to the app, and tests can override via <code>app.dependency_overrides</code>.</li>
+                <li><strong>Contrast with SemanticScholarClient</strong>: <code>make_semantic_scholar_client()</code> also lacks <code>@lru_cache</code>. It's called from Airflow (one task = one process), so per-call construction is fine. For a FastAPI server handling concurrent requests, it's not.</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "OpenSearch / Search",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "In `main.py` lifespan, `make_opensearch_client()` is called without `await`. But `setup_indices()` is awaited. Explain why each is or isn't async.",
+            answer: `<strong>make_opensearch_client() is a plain sync function — AsyncOpenSearch connects lazily. setup_indices() makes real network calls — creating indices and a pipeline require awaiting.</strong>
+            <ul>
+                <li><strong>AsyncOpenSearch.__init__ is synchronous</strong>: it allocates the connection pool configuration but doesn't open any sockets. The first actual network connection happens on the first <code>await client.search(...)</code> or <code>await client.indices.create(...)</code>. This is called lazy connection — common in async HTTP/search clients.</li>
+                <li><strong>make_opensearch_client() therefore needs no await</strong>: it just calls <code>AsyncOpenSearch(...)</code> (sync) wrapped in <code>OpenSearchClient(...)</code> (sync). No I/O happens. <code>opensearch_client = make_opensearch_client()</code> — no await.</li>
+                <li><strong>setup_indices() IS async</strong>: it calls <code>await self._client.indices.create(...)</code> and <code>await self._client.ingest.put_pipeline(...)</code>. These make real HTTP requests to OpenSearch. Hence: <code>await opensearch_client.setup_indices()</code>.</li>
+                <li><strong>The mistake to avoid</strong>: <code>await make_opensearch_client()</code> would call <code>await</code> on a plain <code>OpenSearchClient</code> object (not a coroutine). Python raises <code>TypeError: object OpenSearchClient can't be used in 'await' expression</code>.</li>
+                <li><strong>Rule of thumb</strong>: <code>await</code> coroutines (functions defined with <code>async def</code>). Don't <code>await</code> sync functions, even if they return objects used in async contexts.</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "OpenSearch / Search",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "Why does `search_papers()` return a `dict` with `hits`, `total`, and `took_ms` instead of just a `list[dict]`?",
+            answer: `<strong>SearchResponse requires total (total matching docs) and took_ms (query time). These come from the raw OpenSearch response, not the hits list. Returning only hits loses them.</strong>
+            <ul>
+                <li><strong>The pagination distinction</strong>: <code>size=10</code> returns 10 hits. But 500 documents might match. <code>total</code> is 500 — the full result set count. If you use <code>len(hits)</code> as total, the UI thinks there are only 10 results and won't offer page 2.</li>
+                <li><strong>OpenSearch total structure</strong>: <code>response["hits"]["total"]</code> is <code>{"value": 500, "relation": "eq"}</code> in OpenSearch 3. You need <code>response["hits"]["total"]["value"]</code> — not <code>response["hits"]["total"]</code> directly (that's a dict, not an int).</li>
+                <li><strong>took_ms</strong>: <code>response["took"]</code> is the time OpenSearch spent executing the query internally, in milliseconds. Useful for performance monitoring and debugging slow queries.</li>
+                <li><strong>Why not return SearchResponse directly from the service?</strong>: services shouldn't depend on HTTP-layer schema types. If you later expose search via gRPC or a WebSocket, the service is reusable — but <code>SearchResponse</code> is an HTTP-specific Pydantic model. The router does the final mapping: <code>SearchResponse(hits=[SearchHit(**h) for h in result["hits"]], total=result["total"], ...)</code>.</li>
+                <li><strong>Alternative</strong>: return a <code>NamedTuple</code> or <code>dataclass</code> with typed fields instead of a plain dict. Trades a little verbosity for better IDE support. For a single usage site, a dict is fine.</li>
+            </ul>`
+        },
+
         // ── Week 3: Event-Driven Architecture ─────────────────
         {
             zone: "zone1",
@@ -1277,6 +1324,178 @@ if filter_clauses:
                 <li><strong>Week 3 — InProcessEventBus</strong>: backed by asyncio.Queue. Zero infrastructure overhead. Teaches the pattern — typed events, handler registration, concurrent dispatch via asyncio.gather(). Appropriate for one Airflow worker, one subscriber.</li>
                 <li><strong>Week 6 — RedisStreamEventBus</strong>: same EventBus(ABC) interface, Redis Streams backend. Adds persistence (events survive process restart), cross-process communication (API server and Airflow can now both publish/subscribe), consumer groups, and dead-letter handling. Redis was already added for caching — no new infra cost.</li>
                 <li><strong>Why not Kafka from the start</strong>: PaperLens ingests hundreds of papers per day, not millions of events per second. Kafka's operational overhead (Zookeeper, topic partitioning, consumer lag monitoring) is not justified at this scale. The graduated approach — in-process → Redis Streams → Kafka if we ever need it — keeps complexity proportional to actual requirements."</li>
+            </ul>`
+        },
+
+        // ── Week 3: OpenSearch & BM25 ──────────────────────────
+        {
+            zone: "zone1",
+            domain: "Search",
+            week: 3,
+            difficulty: "Foundational",
+            question: "Why does PaperLens declare the knn_vector field in the Week 3 index mapping even though KNN search isn't activated until Week 4?",
+            answer: `<strong>OpenSearch does not allow adding knn_vector to an existing index.</strong>
+            <ul>
+                <li>Unlike most field types, <code>knn_vector</code> requires the <code>"knn": true</code> index setting at creation time. Adding it later requires a full re-index — copy data to a new index, swap aliases.</li>
+                <li>By declaring the field in Week 3 (with the correct 1024-dim HNSW config), we reserve the schema slot now. Week 4 just starts populating it — no re-indexing needed.</li>
+                <li><strong>Index-time vs query-time</strong>: the mapping is schema, not behaviour. An unmapped field can't be queried. A mapped-but-empty field costs nothing.</li>
+                <li><strong>Interview answer</strong>: "We designed the index schema for where the system is going, not just where it is. Schema migrations in search engines are expensive."</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "Search",
+            week: 3,
+            difficulty: "Foundational",
+            question: "What is the difference between text and keyword field types in OpenSearch, and why does PaperLens use both?",
+            answer: `<strong>text → full-text search. keyword → exact match, filtering, aggregations.</strong>
+            <ul>
+                <li><strong>text</strong>: the field is tokenised, lowercased, stemmed, and stored in an inverted index. "Transformers in NLP" becomes ["transformer", "nlp"]. BM25 scoring works on this. You can't filter on it exactly.</li>
+                <li><strong>keyword</strong>: the field is stored as-is. "Computer Science" stays "Computer Science". Used for exact filtering (<code>term</code>/<code>terms</code> query), sorting, and aggregations (e.g., facet counts by field). BM25 scoring doesn't apply.</li>
+                <li>In PaperLens: <code>title</code>, <code>abstract</code>, <code>tldr</code> are <code>text</code> (searched with BM25). <code>paper_id</code>, <code>venue</code>, <code>fields_of_study</code> are <code>keyword</code> (filtered exactly).</li>
+                <li><strong>Common pitfall</strong>: using a <code>text</code> field in a <code>term</code> filter. The filter runs against the tokenised form — "Computer Science" gets tokenised to "computer" and "science", so an exact match for "Computer Science" returns nothing.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "Search",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "Why are BM25 field boosts applied at query time (title^3) instead of at index time in the mapping?",
+            answer: `<strong>Index-time boosts bake into statistics and can't be changed without re-indexing. Query-time boosts are flexible.</strong>
+            <ul>
+                <li><strong>Index-time boost</strong> (deprecated in OpenSearch 2+): the boost value is baked into the term frequency statistics stored in the index. To change the boost, you must re-index everything.</li>
+                <li><strong>Query-time boost</strong>: the multiplier is applied during scoring at search time. Changing <code>title^3</code> to <code>title^5</code> takes effect on the next query with no data changes.</li>
+                <li>In PaperLens, <code>SEARCH_FIELDS = ["title^3", "abstract^2", "tldr^1.5"]</code> is in the <code>OpenSearchQueryBuilder</code> class constant — easy to tune via a config change.</li>
+                <li><strong>Double-boosting</strong>: if you applied a boost at both index time and query time, the final score gets multiplied twice. This makes tuning unpredictable and is why index-time boosts were deprecated.</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "Search",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "build_bm25_query() builds the filter_clauses list first and only adds it to bool_query[\"filter\"] if non-empty. Why not just always include an empty filter list?",
+            answer: `<strong>An empty filter clause changes query behaviour and costs an unnecessary round-trip check.</strong>
+            <ul>
+                <li>In OpenSearch DSL, <code>{"bool": {"must": [...], "filter": []}}</code> is technically valid, but an empty <code>filter</code> is interpreted as "no restriction from filter" — which is correct. However, some OpenSearch versions and linters warn about empty filter arrays.</li>
+                <li>More importantly: if you have no filters, the query is a pure <code>multi_match</code> — clean and readable. Adding an empty <code>"filter": []</code> adds noise and can confuse debugging (you see a filter block but can't tell at a glance what it constrains).</li>
+                <li><strong>Defensive pattern</strong>: build a list, check, then attach. This pattern applies broadly: never emit empty clauses, empty lists, or null values into query DSLs or API payloads. They're at best wasteful, at worst semantically different from "absent".</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "Search",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "search_papers() returns {\"hits\": [...], \"total\": N, \"took_ms\": M} instead of just a list of hits. Why do the router and schema need total and took_ms?",
+            answer: `<strong>The router builds SearchResponse — which requires total (for pagination) and took_ms (for observability).</strong>
+            <ul>
+                <li><strong>total</strong>: comes from <code>response["hits"]["total"]["value"]</code> — the total number of matching documents across all pages, not the size of the current page. A client showing "1–10 of 347 results" needs this number.</li>
+                <li><strong>took_ms</strong>: comes from <code>response["took"]</code> — how long OpenSearch spent executing the query (not including network time). Logged in production to detect slow queries, alert on regressions, and feed observability dashboards (Week 6).</li>
+                <li>If you returned <code>list[dict]</code>, the router would have to re-call <code>search_papers()</code> or pass extra parameters to get these values. Returning a <code>dict</code> with all three keeps the router thin: <code>SearchResponse(hits=[...], total=result["total"], took_ms=result["took_ms"])</code>.</li>
+            </ul>`
+        },
+        {
+            zone: "interview",
+            domain: "Search",
+            week: 3,
+            difficulty: "Advanced",
+            question: "\"Walk me through how your search endpoint works. How does it handle relevance ranking?\"",
+            answer: `"Our <code>POST /api/v1/hybrid-search/</code> endpoint takes a <code>HybridSearchRequest</code> with a query string and optional filters. The flow is:
+            <ul>
+                <li><strong>Schema validation</strong>: Pydantic validates the request — minimum 1 char, max 500 chars for the query; size between 1–50; from_ ≥ 0; filter values have their own constraints (e.g., min_citations ≥ 0). Invalid requests return 422 before touching OpenSearch.</li>
+                <li><strong>Query building</strong>: <code>OpenSearchQueryBuilder.build_bm25_query()</code> creates a <code>multi_match best_fields</code> query against title (3x), abstract (2x), and tldr (1.5x). <code>fuzziness=AUTO</code> handles typos (1 edit for short words, 2 for longer). Filter clauses are built as a list and added to <code>bool_query["filter"]</code> only if non-empty.</li>
+                <li><strong>Relevance</strong>: BM25 scores each document based on term frequency in the matched field, inverse document frequency across the corpus, and field length normalisation. The 3x title boost means a query match in the title counts 3x as much as the same match in the abstract.</li>
+                <li><strong>Execution</strong>: <code>AsyncOpenSearch</code> executes the query. We return <code>{"hits": [...], "total": N, "took_ms": M}</code> — total is across all pages (needed for pagination), took_ms is OpenSearch's internal execution time (for observability).</li>
+                <li><strong>Current limitation</strong>: this is keyword search only. Week 4 adds semantic search (1024-dim Jina embeddings + KNN) fused with BM25 via RRF — the index is already schema-ready for this."</li>
+            </ul>`
+        },
+
+        // ── Week 3: Event-Driven Architecture ──────────────────
+        {
+            zone: "zone1",
+            domain: "Architecture",
+            week: 3,
+            difficulty: "Foundational",
+            question: "Why introduce an EventBus instead of calling OpenSearchIndexHandler directly from MetadataFetcherService?",
+            answer: `<strong>Decoupling: the producer shouldn't know about the consumer.</strong>
+            <ul>
+                <li>Without events: <code>MetadataFetcherService</code> calls <code>opensearch_handler.index_paper(paper)</code> after storing. When Week 4 adds embedding generation, you add <code>embedding_handler.generate(paper)</code>. Week 6 adds cache warming. The orchestrator becomes a god object — import list grows, every new downstream consumer requires modifying the fetcher.</li>
+                <li>With events: the fetcher publishes <code>PaperIngested</code>. It has no knowledge of who subscribes. Adding a new consumer is a one-liner in the wiring code (<code>event_bus.subscribe(PaperIngested, new_handler)</code>) — zero changes to the fetcher.</li>
+                <li><strong>Open/Closed Principle</strong>: the fetcher is closed for modification but open for extension via subscribers.</li>
+                <li><strong>Test benefit</strong>: testing the fetcher with <code>event_bus=None</code> means you never need to mock OpenSearch in fetcher unit tests. Testing the handler is completely independent.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "Architecture",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "Why does PaperIngested carry the full paper content (title, abstract, year, etc.) instead of just the paper_id?",
+            answer: `<strong>Self-contained events avoid downstream re-queries — critical for distributed Week 6 context.</strong>
+            <ul>
+                <li><strong>Thin event (paper_id only)</strong>: the OpenSearch handler receives the event and must query PostgreSQL to get the paper data before indexing. This creates a hard dependency: handler needs a DB connection, tests must mock the DB, and in Week 6 when the handler runs in a different process, it needs cross-process DB access.</li>
+                <li><strong>Fat event (full content)</strong>: the handler receives everything it needs to index the paper. No DB lookup. The handler is a pure function: event in → OpenSearch document out. Easily testable (mock just <code>index_paper()</code>), and ready for Redis Streams (events serialize to JSON — all fields included).</li>
+                <li><strong>Event sourcing principle</strong>: events should be self-describing. A consumer should be able to act on an event without reaching back to the origin system.</li>
+                <li><strong>Trade-off acknowledged</strong>: fat events use more memory and transport bandwidth. At PaperLens scale (hundreds of papers/day), this is irrelevant. At millions of events/second (Kafka territory), you'd reconsider.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "Architecture",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "Why publish PaperIngested events after session.commit() instead of inside the transaction?",
+            answer: `<strong>Publishing before commit can create phantom index entries for rolled-back data.</strong>
+            <ul>
+                <li>If you publish inside the transaction and the transaction later rolls back (e.g., a constraint violation on another paper in the batch), the OpenSearch handler has already indexed a document that no longer exists in PostgreSQL.</li>
+                <li>Search results would return a paper_id that returns a 404 when the API looks it up in PostgreSQL — a consistency violation visible to users.</li>
+                <li><strong>Correct pattern</strong>: collect all papers that need to be published during the loop, commit the transaction, then publish. If the commit fails, you publish nothing. If a publish fails after commit, the paper is in PostgreSQL but not in OpenSearch — acceptable eventual consistency that self-heals on the next ingestion run (re-upsert triggers re-event).</li>
+                <li><strong>Interview phrasing</strong>: "Events are notifications that something happened. You can only truthfully notify once the thing has actually happened — which means after the commit."</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "Architecture",
+            week: 3,
+            difficulty: "Intermediate",
+            question: "InProcessEventBus uses asyncio.gather() to call all handlers. What is the implication if one handler raises an exception?",
+            answer: `<strong>asyncio.gather() propagates the first exception and cancels remaining tasks by default.</strong>
+            <ul>
+                <li>With default behaviour: if the OpenSearch handler raises (e.g., connection refused), <code>asyncio.gather()</code> raises immediately. Any other handlers registered after it don't run.</li>
+                <li><strong>Current Week 3 risk</strong>: only one handler is registered, so this is not a practical concern yet.</li>
+                <li><strong>Week 4+ fix</strong>: use <code>asyncio.gather(*tasks, return_exceptions=True)</code> — each handler's result is returned (or an exception object if it raised). The bus logs failures but doesn't let one bad handler kill the others.</li>
+                <li><strong>Week 6 resolution</strong>: <code>RedisStreamEventBus</code> handles this differently — handlers are separate consumer processes. A crashed consumer doesn't affect others, and failed events go to a dead-letter stream for replay.</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "Architecture",
+            week: 3,
+            difficulty: "Advanced",
+            question: "The EventBus(ABC) interface has start() and stop() as abstract methods, even though InProcessEventBus implements them as no-ops. Why define the interface this way?",
+            answer: `<strong>The interface is designed for the Week 6 RedisStreamEventBus, not the Week 3 in-process one.</strong>
+            <ul>
+                <li><code>InProcessEventBus</code> has no infrastructure — no connections to open, no background threads. <code>start()</code> and <code>stop()</code> are no-ops.</li>
+                <li><code>RedisStreamEventBus</code> (Week 6) needs to: open a Redis connection pool on <code>start()</code>, spawn consumer group threads, and drain + close on <code>stop()</code>. Without these lifecycle hooks, the bus leaks connections.</li>
+                <li>Forcing the interface to define <code>start()</code> and <code>stop()</code> means all callers (Airflow tasks, FastAPI lifespan) can call them without knowing which implementation they have. The ABC contract ensures no one forgets to implement them.</li>
+                <li><strong>Design pattern</strong>: design interfaces for the hardest implementor, not the simplest one. The simplest implementor just adds <code>pass</code>.</li>
+            </ul>`
+        },
+        {
+            zone: "interview",
+            domain: "Architecture",
+            week: 3,
+            difficulty: "Advanced",
+            question: "\"Describe your event-driven architecture. Why did you choose it, and how does it evolve across your project?\"",
+            answer: `"We use a publish/subscribe EventBus to decouple the ingestion pipeline from downstream processing. Here's the arc:
+            <ul>
+                <li><strong>The problem</strong>: MetadataFetcherService orchestrates paper ingestion — search, download, parse, store. Without events, every new consumer (OpenSearch indexing, embedding generation, cache warming) would be another direct call added to the fetcher, coupling everything together.</li>
+                <li><strong>Week 3 — InProcessEventBus</strong>: after each successful <code>session.commit()</code>, the fetcher publishes <code>PaperIngested</code> with the full paper content. The bus uses <code>asyncio.gather()</code> to call all subscribers. Zero infrastructure overhead — the bus is just a Python dict of handlers.</li>
+                <li><strong>Week 6 — RedisStreamEventBus</strong>: Redis arrives for caching and is reused for event streaming. Same <code>EventBus(ABC)</code> interface — <code>publish()</code> becomes <code>XADD</code>, handlers become consumer groups with <code>XREADGROUP</code>/<code>XACK</code>. Adds persistence (events survive crashes), cross-process communication, and dead-letter queues.</li>
+                <li><strong>Key design choices</strong>: (1) Fat events — self-contained, no downstream re-queries. (2) Publish after commit — events are truthful notifications. (3) <code>EventBus(ABC)</code> interface — publishers and subscribers are completely isolated from the transport mechanism.</li>
+                <li><strong>Why not Kafka</strong>: our scale is hundreds of papers per day, not millions of events per second. Kafka's operational complexity isn't justified. Redis Streams gives us 95% of the benefits at 5% of the cost."</li>
             </ul>`
         },
 

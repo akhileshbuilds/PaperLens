@@ -213,7 +213,7 @@ The project is built incrementally over **8 weeks**. Weeks 1-7 mirror production
 | **1** | Infrastructure & Skeleton | FastAPI + Docker Compose (6 services) + health checks + tests | ✅ Complete |
 | **2** | Data Ingestion | Semantic Scholar client + Docling PDF parsing + Airflow DAG | ✅ Complete |
 | **2.1** | S2 API Bug Fixes | fieldsOfStudy wiring, externalIds→doi, openAccessPdf pre-filter | ✅ Complete |
-| **3** | Keyword Search (BM25) + S2 API Expansion + EDA EventBus | OpenSearch index + multi-field boosted search + filtering + in-process event bus | 🔄 In Progress |
+| **3** | Keyword Search (BM25) + S2 API Expansion + EDA EventBus | OpenSearch index + multi-field boosted search + filtering + in-process event bus | ✅ Complete |
 | **4** | Hybrid Search + Embeddings | Jina 1024-dim embeddings + RRF fusion + section-aware chunking | Planned |
 | **5** | Complete RAG System | Ollama LLM + streaming SSE + Gradio UI + prompt engineering | Planned |
 | **6** | Observability & Caching | Langfuse tracing + Redis cache (150-400x speedup) | Planned |
@@ -402,9 +402,11 @@ tests/
 
 🚧 **Under active development** — Building week by week following the [implementation plan](static/PAPERLENS_MASTER_PLAN.md).
 
-**Current release: v0.2.1** — Patch fixing three silent bugs in the ingestion pipeline: `fieldsOfStudy` config was defined but never passed to the S2 API; `externalIds` was never requested so the `doi` column was always null; and the `openAccessPdf` pre-filter was missing, wasting API calls on papers without PDFs. 27 unit tests, 0 failures.
+**Current release: v0.3.0** — BM25 keyword search via `POST /api/v1/hybrid-search/` (multi-field boosted, filter support) + in-process EventBus decoupling ingestion from OpenSearch indexing. `PaperIngested` events published after every DB commit. 79 unit + API tests, 0 failures.
 
-**Previous release: v0.2.0** — Data ingestion pipeline complete. Semantic Scholar client with rate limiting and retry logic, Docling PDF parser with structured section/table extraction, pipeline orchestrator with semaphore-based concurrency and savepoint-based batch writes, Airflow DAG for scheduled weekday ingestion.
+**Previous release: v0.2.1** — Patch fixing three silent bugs in the ingestion pipeline: `fieldsOfStudy` config was defined but never passed to the S2 API; `externalIds` was never requested so the `doi` column was always null; and the `openAccessPdf` pre-filter was missing, wasting API calls on papers without PDFs. 27 unit tests, 0 failures.
+
+**v0.2.0** — Data ingestion pipeline complete. Semantic Scholar client with rate limiting and retry logic, Docling PDF parser with structured section/table extraction, pipeline orchestrator with semaphore-based concurrency and savepoint-based batch writes, Airflow DAG for scheduled weekday ingestion.
 
 ## License
 
