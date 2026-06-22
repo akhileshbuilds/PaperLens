@@ -12,6 +12,9 @@ from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # Internal modules
+from src.events.bus import EventBus
+from src.events.types import PaperIngested
+from src.models.paper import Paper
 from src.repositories.paper import PaperRepository
 from src.schemas.pdf_parser.models import PdfContent
 from src.schemas.semantic_scholar.paper import PaperCreate, SemanticScholarPaper
@@ -38,6 +41,7 @@ class MetadataFetcherService:
         semantic_scholar_client: SemanticScholarClient,
         pdf_parser_service: PDFParserService,
         settings: Settings,
+        event_bus: EventBus | None = None,
     ) -> None:
         """
         Initialize metadata fetcher service with necessary clients and settings.
@@ -51,6 +55,9 @@ class MetadataFetcherService:
 
         # Get PDF parser service
         self.pdf_parser_service = pdf_parser_service
+
+        # Get event bus for publishing events
+        self._event_bus = event_bus
 
         # Semaphore to limit concurrent PDF downloads and processing
         self._download_semaphore = asyncio.Semaphore(self.s2_settings.max_concurrent_downloads)
@@ -280,12 +287,17 @@ class MetadataFetcherService:
         # Initialize paper repository with session
         paper_repo = PaperRepository(session)
 
+        # Storing list of (Paper, PaperCreate) to be published as events after successful storage
+        stored_papers: list[tuple[Paper, PaperCreate]] = []
+
         for paper_data in papers_data:
             try:
-                # Nested transaction to ensure each paper is stored atomically, allowing us to continue processing other papers even if one fails
+                # Nested transaction ensure each paper is stored atomically, for continued processing of other papers even if one fails
                 async with session.begin_nested():
                     # Store paper in database
-                    await paper_repo.upsert(paper_data)
+                    stored_paper = await paper_repo.upsert(paper_data)
+
+                stored_papers.append((stored_paper, paper_data))
 
                 stored_count += 1
 
@@ -303,6 +315,27 @@ class MetadataFetcherService:
             await session.rollback()
             raise
 
+        # Publish events for successfully stored papers after commit
+        if self._event_bus is not None:
+            for stored_paper, paper_data in stored_papers:
+                await self._event_bus.publish(
+                    PaperIngested(
+                        paper_id=stored_paper.id,
+                        s2_paper_id=paper_data.semantic_scholar_id,
+                        has_pdf=paper_data.pdf_processed or False,
+                        chunk_count=len(paper_data.sections) if paper_data.sections else 0,
+                        title=paper_data.title,
+                        abstract=paper_data.abstract,
+                        tldr=paper_data.tldr,
+                        year=paper_data.year,
+                        citation_count=paper_data.citation_count,
+                        reference_count=paper_data.reference_count,
+                        venue=paper_data.venue,
+                        fields_of_study=paper_data.fields_of_study,
+                        publication_date=paper_data.publication_date,
+                    )
+                )
+
         return stored_count
 
 
@@ -310,6 +343,7 @@ def make_metadata_fetcher_service(
     semantic_scholar_client: SemanticScholarClient,
     pdf_parser_service: PDFParserService,
     settings: Settings,
+    event_bus: EventBus | None = None,
 ) -> MetadataFetcherService:
     """
     Factory function to create an instance of MetadataFetcherService with all dependencies injected.
@@ -317,10 +351,13 @@ def make_metadata_fetcher_service(
     :param semantic_scholar_client: SemanticScholarClient instance to fetch paper metadata and download PDFs.
     :param pdf_parser_service: PDFParserService instance to parse downloaded PDFs.
     :param settings: Settings instance containing configuration for the service.
+    :param event_bus: EventBus instance for publishing events (optional).
+
     :return: An initialized MetadataFetcherService instance ready for use.
     """
     return MetadataFetcherService(
         semantic_scholar_client=semantic_scholar_client,
         pdf_parser_service=pdf_parser_service,
         settings=settings,
+        event_bus=event_bus,
     )
