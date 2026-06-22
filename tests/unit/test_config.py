@@ -3,6 +3,7 @@ File for testing the configuration of the application. This includes testing tha
 """
 
 # Import internal modules
+from src import settings
 from src.settings.config import Settings
 
 
@@ -40,5 +41,6 @@ def test_opensearch_settings_defaults():
     """
     settings = Settings()
 
-    assert settings.opensearch.host == "http://localhost:9200"
+    assert settings.opensearch.host == "localhost"
+    assert settings.opensearch.port == 9200
     assert settings.opensearch.index_name == "paperlens-test-index"

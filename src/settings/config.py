@@ -42,7 +42,8 @@ class OpenSearchSettings(BaseConfigSettings):
         case_sensitive=False,
     )
 
-    host: str = "http://localhost:9200"
+    host: str = "localhost"
+    port: int = 9200
     index_name: str = "paperlens-index"
     chunk_index_suffix: str = "chunks"
     max_text_size: int = 1000000
