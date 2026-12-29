@@ -97,6 +97,15 @@ CHUNK_INDEX_MAPPING: dict = {
                 "type": "text",
                 "analyzer": "english_analyzer",
             },
+            "year": {
+                "type": "integer",
+            },
+            "citation_count": {
+                "type": "integer",
+            },
+            "fields_of_study": {
+                "type": "keyword",
+            },
             "chunk_index": {
                 "type": "integer",
             },

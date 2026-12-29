@@ -117,6 +117,19 @@ class OllamaTimeoutError(OllamaException):
     """
 
 
+# Exceptions related to Jina AI Embeddings
+class JinaEmbeddingsException(Exception):
+    """
+    Base exception for Jina embedding API errors (429, 5xx, unexpected).
+    """
+
+
+class JinaAuthenticationError(JinaEmbeddingsException):
+    """
+    Exception raised for authentication failures with Jina AI Embeddings API.
+    """
+
+
 # Exceptions related to App configurations and environment variables
 class ConfigurationError(Exception):
     """

@@ -114,6 +114,45 @@ class PDFParserSettings(BaseConfigSettings):
     do_table_structure: bool = True
 
 
+class JinaSettings(BaseConfigSettings):
+    """
+    Configuration settings for Jina AI Embeddings.
+    """
+
+    model_config = SettingsConfigDict(
+        env_file=[".env", str(ENV_FILE_PATH)],
+        env_prefix="JINA__",
+        extra="ignore",
+        frozen=True,
+        case_sensitive=False,
+    )
+
+    api_key: str = ""
+    base_url: str = "https://api.jina.ai/v1/embeddings"
+    embeddings_model: str = "jina-embeddings-v4"
+    dimensions: int = 1024
+    batch_size: int = 100
+
+
+class ChunkerSettings(BaseConfigSettings):
+    """
+    Configuration settings for text chunking.
+    """
+
+    model_config = SettingsConfigDict(
+        env_file=[".env", str(ENV_FILE_PATH)],
+        env_prefix="CHUNKER__",
+        extra="ignore",
+        frozen=True,
+        case_sensitive=False,
+    )
+
+    chunk_size: int = 600
+    chunk_overlap: int = 100
+    chunk_min_size: int = 100
+    chunk_max_size: int = 800
+
+
 class Settings(BaseConfigSettings):
     """
     Main configuration settings for the project, aggregating all individual service settings.
@@ -137,13 +176,34 @@ class Settings(BaseConfigSettings):
     ollama_timeout: int = 300
 
     # OpenSearch settings
-    opensearch: OpenSearchSettings = Field(default_factory=OpenSearchSettings)
+    opensearch: OpenSearchSettings = Field(
+        default_factory=OpenSearchSettings,
+        description="Configuration settings for OpenSearch service.",
+    )
 
     # Semantic Scholar settings
-    semantic_scholar: SemanticScholarSettings = Field(default_factory=SemanticScholarSettings)
+    semantic_scholar: SemanticScholarSettings = Field(
+        default_factory=SemanticScholarSettings,
+        description="Configuration settings for Semantic Scholar API.",
+    )
 
     # PDF parser settings
-    pdf_parser: PDFParserSettings = Field(default_factory=PDFParserSettings)
+    pdf_parser: PDFParserSettings = Field(
+        default_factory=PDFParserSettings,
+        description="Configuration settings for PDF parser service.",
+    )
+
+    # Jina AI Embeddings settings
+    jina: JinaSettings = Field(
+        default_factory=JinaSettings,
+        description="Configuration settings for Jina AI Embeddings service.",
+    )
+
+    # Text chunker settings
+    chunker: ChunkerSettings = Field(
+        default_factory=ChunkerSettings,
+        description="Configuration settings for text chunking service.",
+    )
 
     @field_validator("postgres_database_url")
     @classmethod
