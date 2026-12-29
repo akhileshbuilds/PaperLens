@@ -104,7 +104,7 @@ K8s (Minikube → GKE), Helm charts, GitHub Actions CI/CD, Terraform (GCP IaC), 
 | 2 | Data Ingestion (Semantic Scholar + Docling + Airflow) | ✅ Complete (v0.2.0) |
 | 2.1 | **S2 API Bug Fixes** (fieldsOfStudy wiring, externalIds, openAccessPdf filter, doc fixes) | ✅ Complete (v0.2.1) |
 | 3 | Keyword Search (BM25) + **S2 API Expansion** + **Event-Driven Architecture** (in-process EventBus) | ✅ Complete (v0.3.0) |
-| 4 | Hybrid Search (Chunking + Embeddings + RRF) | Not started |
+| 4 | Hybrid Search (Chunking + Embeddings + RRF) | 🔄 In progress (schemas done) |
 | 5 | RAG System + **S2 Snippet Text API** (two-tier retrieval fallback) | Not started |
 | 6 | Observability & Caching (Langfuse + Redis) + **EDA Graduation** (Redis Streams) | Not started |
 | 7 | Agentic RAG (LangGraph) + **S2 Citation/Reference endpoints** (agent tools) & Telegram Bot | Not started |
@@ -270,6 +270,36 @@ All three tracks run in parallel. Each calendar week has work from 2-3 tracks.
 - **POST not GET for search**: Search endpoints that accept a request body must be `POST`. `GET` in HTTP has no defined body — FastAPI won't bind `HybridSearchRequest` on a GET route.
 - **`resource_already_exists_exception`**: The exact OpenSearch error type raised by `indices.create()` when an index exists. Re-raise anything else; silently pass this one. Pipelines use idempotent PUT — no existence check needed.
 - **settings host/port split**: `OpenSearchSettings` has separate `host: str = "localhost"` and `port: int = 9200` instead of a combined URL. `opensearch-py` takes `[{"host": ..., "port": ...}]` — no URL parsing needed.
+
+---
+
+## 7d. Week 4 Progress (as of July 18, 2026) — 🔄 In progress (Hybrid Search)
+
+> **Goal**: Section-aware chunking → Jina embeddings → BM25 + vector hybrid via Reciprocal Rank Fusion (RRF). `knn_vector` (1024d, HNSW, cosine) was declared in the Week 3 `chunk` index — Week 4 populates it.
+
+### Decisions
+- **Embedding model = `jina-embeddings-v4`** (1024d). `jina-embeddings-v3` is deprecated in the Jina API reference — master plan references corrected from v3 → v4.
+- **Asymmetric embeddings**: `task="retrieval.passage"` when indexing chunks, `task="retrieval.query"` when embedding user queries. Must be passed explicitly (do not rely on a default) — wrong task silently degrades recall.
+- **Jina client uses persistent `httpx.AsyncClient`** (not per-request like S2 client). Reasoning: embed_passages makes many sequential API calls in a single indexing run; connection pooling avoids repeated TLS handshakes. Explicit `close()` for cleanup.
+- **No retry inside client for 401** — `JinaAuthenticationError` is non-retryable (config error). Transport-level retries via `httpx_retries.RetryTransport` handle 429/5xx with exponential backoff.
+- **Two exceptions, not four** — `JinaEmbeddingsException` (base, retryable) + `JinaAuthenticationError` (subclass, non-retryable). Simpler than S2 because fewer distinct failure modes.
+- **TextChunker is a plain class (not @staticmethod)** — config in `__init__`, no async IO, no external deps. Internal methods use `_Section` dataclass (name + text) — only the public `chunk_text()` builds final `TextChunk` objects.
+
+### Completed
+1. `src/schemas/indexing/models.py` — `ChunkMetadata` (chunk_index, section_name, word_count, overlap_words), `TextChunk` (chunk_id `{paper_id}_chunk_{index}`, paper_id, text, title, year, citation_count, fields_of_study, metadata).
+2. `src/schemas/embeddings/jina.py` — `EmbeddingRequest` (input, model default `jina-embeddings-v4`, embedding_type, dimensions=1024, task, truncate), `EmbeddingResponse` (data, model, usage).
+3. `src/services/embeddings/jina_client.py` — `JinaEmbeddingsClient`: persistent `httpx.AsyncClient` with Bearer auth, `RetryTransport(retries=3, backoff_factor=0.5, status_forcelist=[429,500,502,503,504])`, `Timeout(30.0, connect=10.0)`. Methods: `embed_passages(texts)` (batched, task=retrieval.passage), `embed_query(query)` (single, task=retrieval.query), `close()`.
+4. `src/services/embeddings/factory.py` — `make_embeddings_client()` plain sync factory (same pattern as OpenSearch).
+5. `src/exceptions.py` — Added `JinaEmbeddingsException` + `JinaAuthenticationError`.
+6. `src/settings/config.py` — Added `ChunkerSettings` (chunk_size=600, chunk_overlap=100, chunk_min_size=100, chunk_max_size=800) wired into `Settings.chunker`.
+7. `src/services/indexing/text_chunker.py` — `TextChunker`: `chunk_text()` → `_merge_small_sections()` → `_split_section()` → `_sliding_window_chunking()`. Internal `_Section` dataclass. Section-aware: <100w → merge forward, >800w → sliding window split (600w, 100w overlap). Global `chunk_index` counter across sections.
+
+### Remaining
+8. `src/services/indexing/hybrid_indexer.py` — `HybridIndexingService`: chunk → embed (batch_size=50) → bulk index to OpenSearch `chunk` index.
+9. `src/services/indexing/factory.py` — `make_hybrid_indexing_service()`.
+- **Also update**: OpenSearch client (RRF pipeline, vector/hybrid search), search router (embed query + BM25 fallback), Airflow indexing task (real implementation).
+- **Wiring (no fetcher change)**: `EmbeddingHandler.on(PaperIngested)` → `embed_chunks()` registers as a new subscriber — `MetadataFetcherService` stays untouched (Week 3 EDA payoff).
+- **Tests**: none yet for Week 4 — service files ship with tests in the same change.
 
 ---
 

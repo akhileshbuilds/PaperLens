@@ -1515,6 +1515,94 @@ if filter_clauses:
                 <li><strong>Interview phrasing</strong>: "A pipeline that silently ignores its own config is worse than one that crashes — you don't notice until you audit the data."</li>
             </ul>`
         },
+
+        // ── Week 4: Jina Embeddings Client ──────────────────────
+        {
+            zone: "zone1",
+            domain: "Embeddings / Vector Search",
+            week: 4,
+            difficulty: "Foundational",
+            question: "Why does jina-embeddings-v4 require a `task` parameter, and what happens if you use the wrong one?",
+            answer: `<strong>Asymmetric embedding models compute different representations for passages vs queries.</strong>
+            <ul>
+                <li><strong>Passage embedding</strong> (<code>task="retrieval.passage"</code>): optimized for longer content that should be *found*. The model encodes the full semantic meaning of a paragraph/chunk.</li>
+                <li><strong>Query embedding</strong> (<code>task="retrieval.query"</code>): optimized for short questions/searches that should *find* passages. The model maps the query into the same vector space but from the "searcher" perspective.</li>
+                <li><strong>Wrong task = silent recall degradation</strong>: if you embed passages with <code>retrieval.query</code>, the vectors land in the wrong part of the space. KNN search still "works" (returns results) but relevance drops significantly. No error, no warning — just worse search quality that's hard to debug.</li>
+                <li><strong>Symmetric models</strong> (e.g., sentence-transformers) use the same encoding for both — simpler but lower retrieval accuracy on benchmarks like BEIR.</li>
+            </ul>`
+        },
+        {
+            zone: "zone1",
+            domain: "Embeddings / Vector Search",
+            week: 4,
+            difficulty: "Intermediate",
+            question: "Why use a persistent `httpx.AsyncClient` for the Jina client but a per-request client for the S2 client?",
+            answer: `<strong>Match client lifecycle to call frequency.</strong>
+            <ul>
+                <li><strong>S2 client</strong>: called infrequently (1 req/s rate limit, a few calls per Airflow run). The overhead of TCP+TLS per call is negligible relative to the mandatory 1-second wait between requests.</li>
+                <li><strong>Jina client</strong>: <code>embed_passages()</code> makes many sequential API calls in rapid succession (e.g., 500 chunks ÷ 100 batch_size = 5 HTTP requests). A persistent client maintains a connection pool, reusing TCP+TLS connections. This eliminates ~100-300ms of handshake overhead per call.</li>
+                <li><strong>Resource concern</strong>: a persistent <code>AsyncClient</code> is non-blocking and lightweight. The socket stays open but idle between calls. Add an explicit <code>close()</code> method (called in app lifespan or after indexing) to avoid leaking connections.</li>
+                <li><strong>Rule of thumb</strong>: few/slow calls → per-request is fine. Many/rapid calls → persistent with explicit cleanup.</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "Embeddings / Vector Search",
+            week: 4,
+            difficulty: "Intermediate",
+            question: "You need to embed 500 texts but the API accepts max 100 per request. How do you split into sub-batches and guarantee `vectors[i]` corresponds to `texts[i]`?",
+            answer: `<strong>Sequential sub-batches with <code>list.extend()</code> preserve alignment.</strong>
+            <ul>
+                <li><strong>Pattern</strong>: <code>for i in range(0, len(texts), batch_size)</code> produces non-overlapping slices in order. Each API call returns embeddings in the same order as its input (Jina guarantees positional correspondence).</li>
+                <li><strong><code>extend()</code> not <code>append()</code></strong>: <code>extend</code> adds individual vectors to the flat list. <code>append</code> would create a nested list-of-lists — a subtle bug that only surfaces when the caller indexes into the result.</li>
+                <li><strong>Why not parallel (<code>asyncio.gather</code>)?</strong></strong>: gather returns results in submission order, so it would also work. But the added complexity (error handling per batch, potential rate-limit spikes) isn't justified — the API latency dominates anyway, and sequential is simpler to debug.</li>
+                <li><strong>Verification</strong>: <code>assert len(result) == len(texts)</code> after the loop catches any API response that silently dropped items.</li>
+            </ul>`
+        },
+        {
+            zone: "zone2",
+            domain: "Embeddings / Vector Search",
+            week: 4,
+            difficulty: "Intermediate",
+            question: "The S2 client has 4 exception classes. The Jina client only has 2. When is a simpler exception hierarchy the right choice?",
+            answer: `<strong>Number of exceptions should match number of distinct caller responses.</strong>
+            <ul>
+                <li><strong>S2 has 4</strong> because callers handle each differently: 400 → don't retry (bad query); 404 → skip paper; 429 → backoff and retry; 5xx → backoff and retry. Four distinct code paths in the caller.</li>
+                <li><strong>Jina has 2</strong>: 401 → fatal, non-retryable (misconfigured API key, needs human fix); everything else (429, 5xx) → transient, retried by <code>RetryTransport</code> automatically. The caller only needs to distinguish "stop everything" vs "it was retried and still failed."</li>
+                <li><strong>Principle</strong>: if two exception types trigger the exact same handler code in the caller, merge them into one. Unnecessary granularity adds noise without actionable difference.</li>
+                <li><strong>Jina's retry lives in the transport layer</strong> (<code>httpx_retries.RetryTransport</code>), not in <code>_call_api()</code>. By the time an exception reaches the caller, retries are already exhausted — no point distinguishing "first 429" from "fifth 429."</li>
+            </ul>`
+        },
+        {
+            zone: "interview",
+            domain: "Embeddings / Vector Search",
+            week: 4,
+            difficulty: "Intermediate",
+            question: "\"Walk me through how you generate and store embeddings for a large corpus of research papers.\"",
+            answer: `<strong>Batch-oriented pipeline: chunk → embed → bulk index.</strong>
+            <ul>
+                <li><strong>Chunking</strong>: papers are split into ~600-word chunks with 100-word overlap. Section-aware: respects heading boundaries, merges small sections, splits large ones.</li>
+                <li><strong>Embedding</strong>: <code>JinaEmbeddingsClient.embed_passages(texts)</code> splits the chunk texts into sub-batches of 100 (API limit tradeoff — larger = fewer HTTP calls, smaller = lower timeout risk). Uses <code>task="retrieval.passage"</code> for asymmetric indexing.</li>
+                <li><strong>Storage</strong>: vectors are bulk-indexed into OpenSearch's <code>knn_vector</code> field (1024-dim, HNSW algorithm, cosine similarity). The field was pre-declared in the index schema.</li>
+                <li><strong>At query time</strong>: <code>embed_query(text)</code> uses <code>task="retrieval.query"</code> — a different representation optimized for short questions. The resulting vector feeds into OpenSearch KNN search, whose results are fused with BM25 via Reciprocal Rank Fusion.</li>
+                <li><strong>Failure handling</strong>: if Jina is unavailable during indexing, the Airflow task retries. At query time, the system falls back to BM25-only search — degraded but functional.</li>
+            </ul>`
+        },
+        {
+            zone: "interview",
+            domain: "Embeddings / Vector Search",
+            week: 4,
+            difficulty: "Advanced",
+            question: "\"Why did you choose separate `embed_passages()` and `embed_query()` methods instead of a single generic `embed(texts, task)` method?\"",
+            answer: `<strong>Separate methods make intent explicit and prevent the most dangerous bug in asymmetric retrieval.</strong>
+            <ul>
+                <li><strong>The bug</strong>: passing the wrong <code>task</code> to a generic <code>embed()</code> silently degrades recall. There's no error, no exception — just worse search results. In production, this can go undetected for weeks.</li>
+                <li><strong>Explicit methods</strong>: <code>embed_passages</code> always uses <code>retrieval.passage</code>; <code>embed_query</code> always uses <code>retrieval.query</code>. The caller can't accidentally pick the wrong task — the API surface prevents it.</li>
+                <li><strong>Different call patterns</strong>: passages come in batches of hundreds during indexing (return <code>list[list[float]]</code>); queries come one at a time during search (return <code>list[float]</code>). Separate methods have appropriate signatures — no ambiguity about what goes in or comes out.</li>
+                <li><strong>Testability</strong>: mocking <code>embed_query</code> in search tests and <code>embed_passages</code> in indexing tests is cleaner than mocking one method and asserting which <code>task</code> parameter was passed.</li>
+                <li><strong>Principle</strong>: when two operations look similar but have different semantics and different failure consequences, make them separate methods. The small API surface duplication is cheaper than the risk of silent misuse.</li>
+            </ul>`
+        },
     ];
 
     // ============================================================

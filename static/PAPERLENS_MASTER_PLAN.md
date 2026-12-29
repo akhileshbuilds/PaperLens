@@ -239,7 +239,7 @@ App
 | Agent Framework | LangGraph | ≥0.2 | State machine agent |
 | LangChain | LangChain | ≥0.3 | LLM abstractions |
 | PDF Parsing | Docling | ≥2.43 | Table extraction |
-| Embeddings | Jina AI v3 | 1024-dim | Passage/query vectors |
+| Embeddings | Jina AI v4 | 1024-dim | Passage/query vectors |
 | Telegram | python-telegram-bot | ≥21 | Bot interface |
 | Web UI (dev) | Gradio | ≥4.0 | Developer UI |
 | Linting | Ruff | latest | Code quality |
@@ -698,7 +698,7 @@ These are the kind of "quiet bugs" an interviewer probes for — *"How do you kn
 | 1 | `src/schemas/indexing/models.py` | ChunkMetadata (chunk_index, section_name, word_count, overlap), TextChunk (chunk_id, paper_id, text, title, abstract, metadata) | ❌ |
 | 2 | `src/services/indexing/text_chunker.py` | TextChunker: word-based (600w, 100w overlap, 100w min), section-aware (100-800w → single, <100 → merge, >800 → split) | ❌ |
 | 3 | `src/schemas/embeddings/jina.py` | EmbeddingRequest (texts, model, task, dimensions), EmbeddingResponse | ❌ |
-| 4 | `src/services/embeddings/jina_client.py` | JinaEmbeddingsClient: embed_passages (task=retrieval.passage, batch_size=100), embed_query (task=retrieval.query), model=jina-embeddings-v3, dim=1024 | ❌ |
+| 4 | `src/services/embeddings/jina_client.py` | JinaEmbeddingsClient: embed_passages (task=retrieval.passage, batch_size=100), embed_query (task=retrieval.query), model=jina-embeddings-v4, dim=1024 | ❌ |
 | 5 | `src/services/embeddings/factory.py` | make_embeddings_client() | ❌ |
 | 6 | `src/services/indexing/hybrid_indexer.py` | HybridIndexingService: chunk → embed (batch_size=50) → bulk index to OpenSearch | ❌ |
 | 7 | `src/services/indexing/factory.py` | make_hybrid_indexing_service() | ❌ |
@@ -1259,7 +1259,7 @@ START → guardrail → [in-scope?]
 
 **TextChunker:** Word-based (600w, 100w overlap, 100w minimum). Section-aware: 100-800w → single chunk, <100w → merge, >800w → split with overlap. Fallback to sliding window. Each chunk gets `chunk_id = f"{paper_id}_chunk_{index}"`.
 
-**Jina client:** Async httpx with Bearer token. `embed_passages` (task=retrieval.passage, batch_size=100) for indexing. `embed_query` (task=retrieval.query) for search. Model: jina-embeddings-v3, dim: 1024.
+**Jina client:** Async httpx with Bearer token. `embed_passages` (task=retrieval.passage, batch_size=100) for indexing. `embed_query` (task=retrieval.query) for search. Model: jina-embeddings-v4, dim: 1024.
 
 **HybridIndexingService:** chunk → embed (batch_size=50) → bulk index. `index_paper`, `index_papers_batch`, `reindex_paper`.
 
