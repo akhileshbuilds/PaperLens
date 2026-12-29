@@ -121,7 +121,7 @@ class PostgreSQLDatabase(BaseDatabase):
             logger.info("PostgreSQL database connections closed")
 
     @asynccontextmanager
-    async def get_db_session(self) -> AsyncGenerator[AsyncSession, None]:
+    async def get_session(self) -> AsyncGenerator[AsyncSession, None]:
         """
         Get a new database session from session factory. This is an async generator that yields a session and ensures it is properly closed after use.
         """

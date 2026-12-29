@@ -18,6 +18,6 @@ def make_semantic_scholar_client() -> SemanticScholarClient:
     settings = get_settings()
 
     # Create Semantic Scholar client with explicit settings
-    client = SemanticScholarClient(settings=settings)
+    client = SemanticScholarClient(settings=settings.semantic_scholar)
 
     return client

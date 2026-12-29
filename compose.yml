@@ -15,7 +15,8 @@ services:
     environment:
       # Container specific overrides (if needed)
       - POSTGRES_DATABASE_URL=postgresql+asyncpg://paperlens_user:paperlens_password@postgres:5432/paperlens_db
-      - OPENSEARCH__HOST=http://opensearch:9200
+      - OPENSEARCH__HOST=opensearch
+      - OPENSEARCH__PORT=9200
       - OLLAMA_HOST=http://ollama:11434
     healthcheck:
       test:
@@ -74,8 +75,9 @@ services:
       - PYTHONPATH=/opt/airflow/src
 
       # Container hostnames for Airflow
-      - POSTGRES_DATABASE_URL=postgresql+psycopg2://paperlens_user:paperlens_password@postgres:5432/paperlens_db
-      - OPENSEARCH__HOST=http://opensearch:9200
+      - POSTGRES_DATABASE_URL=postgresql+asyncpg://paperlens_user:paperlens_password@postgres:5432/paperlens_db
+      - OPENSEARCH__HOST=opensearch
+      - OPENSEARCH__PORT=9200
       - OLLAMA_HOST=http://ollama:11434
     volumes:
       - ./airflow/dags:/opt/airflow/dags

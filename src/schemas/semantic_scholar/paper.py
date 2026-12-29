@@ -30,7 +30,6 @@ class SemanticScholarPaper(BaseModel):
     title: str = Field(
         ...,
         description="Paper title",
-        max_length=200,
     )
     abstract: Optional[str] = Field(
         None,
@@ -107,7 +106,6 @@ class PaperBase(BaseModel):
     title: str = Field(
         ...,
         description="Paper title",
-        max_length=200,
     )
     abstract: Optional[str] = Field(
         None,
